@@ -1,0 +1,15 @@
+{
+  "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0",
+  "greedy": {
+    "beam_width": 1,
+    "bleu": 28.3,
+    "detail": "BLEU = 28.30 62.3/35.4/21.6/13.5 (BP = 1.000 ratio = 1.005 hyp_len = 13019 ref_len = 12955)",
+    "seconds": 2.73
+  },
+  "beam": {
+    "beam_width": 3,
+    "bleu": 29.74,
+    "detail": "BLEU = 29.74 65.3/38.2/24.0/15.3 (BP = 0.962 ratio = 0.962 hyp_len = 12467 ref_len = 12955)",
+    "seconds": 14.53
+  }
+}

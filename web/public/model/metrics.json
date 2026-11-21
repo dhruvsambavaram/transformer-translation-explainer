@@ -1,0 +1,58 @@
+{
+  "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0",
+  "greedy": {
+    "beam_width": 1,
+    "bleu": 28.3,
+    "detail": "BLEU = 28.30 62.3/35.4/21.6/13.5 (BP = 1.000 ratio = 1.005 hyp_len = 13019 ref_len = 12955)",
+    "seconds": 2.73
+  },
+  "beam": {
+    "beam_width": 3,
+    "bleu": 29.74,
+    "detail": "BLEU = 29.74 65.3/38.2/24.0/15.3 (BP = 0.962 ratio = 0.962 hyp_len = 12467 ref_len = 12955)",
+    "seconds": 14.53
+  },
+  "training": {
+    "device": "cpu",
+    "epochs": 15,
+    "training_minutes": 6.44,
+    "trainable_parameters": 2465696,
+    "best_epoch": 15,
+    "best_val_loss": 2.4344,
+    "best_val_perplexity": 11.41,
+    "train_loss": [
+      5.3054,
+      4.1523,
+      3.7818,
+      3.5286,
+      3.3217,
+      3.1488,
+      3.0056,
+      2.8823,
+      2.7735,
+      2.677,
+      2.5904,
+      2.5121,
+      2.4411,
+      2.3716,
+      2.3155
+    ],
+    "val_loss": [
+      4.3743,
+      3.8741,
+      3.5857,
+      3.3753,
+      3.1957,
+      3.0554,
+      2.9391,
+      2.8484,
+      2.7646,
+      2.6872,
+      2.619,
+      2.5715,
+      2.5095,
+      2.4673,
+      2.4344
+    ]
+  }
+}

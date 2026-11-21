@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+data/
+
+# Web
+web/node_modules/
+web/dist/
+
+.DS_Store
