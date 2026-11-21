@@ -1,17 +1,38 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import * as ort from 'onnxruntime-web/wasm'
-  import { Translator, type Translation } from './lib/translator'
-  import Heatmap from './lib/Heatmap.svelte'
-  import VectorGrid from './lib/VectorGrid.svelte'
-  import CrossLinks from './lib/CrossLinks.svelte'
+  import {
+    Translator, isDone, beamScore,
+    type EncodedSource, type DecoderPass, type Candidate, type Hyp, type BeamStep, type Matrix, type Attn,
+  } from './lib/translator'
+  import { EOS } from './lib/tokenizer'
+  import MiniMatrix from './lib/MiniMatrix.svelte'
+  import Flow from './lib/Flow.svelte'
   import ProbBars from './lib/ProbBars.svelte'
+  import AttentionDetail from './lib/AttentionDetail.svelte'
+  import CrossLinks from './lib/CrossLinks.svelte'
+  import VectorGrid from './lib/VectorGrid.svelte'
   import LossChart from './lib/LossChart.svelte'
 
-  const BASE = import.meta.env.BASE_URL
   ort.env.wasm.numThreads = 1
+  const BASE = import.meta.env.BASE_URL
+  const ROW = 22
+  const VW = 84 // width of vector / attention thumbnails
 
-  interface Example { fr: string; en: string; greedy: string; beam: string }
+  type Mode = 'greedy' | 'sample' | 'beam'
+  type Kind = 'tokens' | 'embed' | 'self' | 'masked' | 'cross' | 'ffn' | 'memory' | 'out'
+  interface Sel { lane: 'enc' | 'dec'; kind: Kind; layer: number }
+  interface Gen {
+    mode: Mode
+    pass: DecoderPass
+    cands: Candidate[]
+    picked: number // index into cands, -1 if the chosen token is outside the list
+    tokenId: number
+    temperature: number
+    beam?: BeamStep
+    beamView: number
+  }
+  interface Example { fr: string; en: string }
   interface Metrics {
     signature: string
     greedy: { bleu: number; seconds: number }
@@ -19,30 +40,62 @@
     training: { train_loss: number[]; val_loss: number[]; trainable_parameters: number; training_minutes: number; best_val_perplexity: number; epochs: number }
   }
 
-  let translator = $state<Translator | null>(null)
+  let tr = $state<Translator | null>(null)
   let loadError = $state('')
   let examples = $state<Example[]>([])
   let metrics = $state<Metrics | null>(null)
-  let input = $state('Un chien noir court dans la neige.')
-  let reference = $state('')
-  let method = $state<'greedy' | 'beam'>('beam')
-  let result = $state<Translation | null>(null)
-  let busy = $state(false)
-  let step = $state(0)
-  let playing = $state(false)
-  let encLayer = $state(0), encHead = $state(-1)
-  let decLayer = $state(1), decHead = $state(-1)
-  let crossLayer = $state(1), crossHead = $state(-1)
-  let hoverSrc = $state<number | null>(null)
 
-  const heads = [-1, 0, 1, 2, 3]
-  const headName = (h: number) => (h < 0 ? 'mean' : `head ${h + 1}`)
-  const pick = (attn: number[][][][], layer: number, head: number) => {
-    const L = attn[layer]
-    if (head >= 0) return L[head]
-    return L[0].map((row, r) => row.map((_, c) => L.reduce((s, h) => s + h[r][c], 0) / L.length))
-  }
-  const decInputs = $derived(result ? result.steps.map((s) => s.inputId === 2 ? '<bos>' : translator!.en.label(s.inputId)) : [])
+  let input = $state('Un chien noir court dans la neige.')
+  let src = $state<EncodedSource | null>(null)
+  let phase = $state<'idle' | 'encoding' | 'ready' | 'generating' | 'done'>('idle')
+  let mode = $state<Mode>('greedy')
+  let temperature = $state(1)
+  let topK = $state(5)
+  let animate = $state(true)
+
+  let prefix = $state<number[]>([])
+  let prefixLogp = 0
+  let beams = $state<Hyp[]>([{ ids: [], logp: 0 }])
+  let history = $state<Gen[]>([])
+  let view = $state(-1)
+
+  let encStage = $state(-1)
+  let decStage = $state(-1)
+  let caption = $state('Type or pick a French sentence, then press Try.')
+  let sel = $state<Sel | null>(null)
+  let hoverEnc = $state<number | null>(null)
+  let hoverDec = $state<number | null>(null)
+
+  const ENC_CAPTIONS = [
+    'Tokenize: the French sentence is split into subword pieces from a 4,000-piece vocabulary.',
+    'Embed: each piece becomes 128 numbers, plus a sine/cosine "position" pattern so order is known.',
+    'Encoder layer 1 · self-attention: every French token looks at every other French token.',
+    'Encoder layer 1 · feed-forward: each token is transformed on its own (128 → 512 → 128).',
+    'Encoder layer 2 · self-attention: a second round of mixing context between French tokens.',
+    'Encoder layer 2 · feed-forward: per-token processing again.',
+    'Memory ready: one context-aware vector per French token, kept for every decoder step.',
+  ]
+  const DEC_CAPTIONS = [
+    'Decoder input: <bos> plus the English written so far.',
+    'Embed the English tokens (128 numbers + position).',
+    'Layer 1 · masked self-attention: each English token looks only at earlier English tokens.',
+    'Layer 1 · cross-attention: English queries look into the French memory.',
+    'Layer 1 · feed-forward (128 → 512 → 128).',
+    'Layer 2 · masked self-attention.',
+    'Layer 2 · cross-attention: decide which French words matter for the next word.',
+    'Layer 2 · feed-forward.',
+    'Output: the last row is projected onto 4,000 English pieces → softmax → probabilities.',
+  ]
+
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const meanHeads = (a: Attn, l: number): Matrix =>
+    a[l][0].map((row, r) => row.map((_, c) => (a[l][0][r][c] + a[l][1][r][c] + a[l][2][r][c] + a[l][3][r][c]) / 4))
+  const done = $derived(mode === 'beam' ? beams.every((b) => isDone(b.ids)) : isDone(prefix))
+  const current = $derived(view >= 0 ? history[view] : null)
+  const pass = $derived(current ? (current.beam ? current.beam.passes[current.beamView] ?? current.pass : current.pass) : null)
+  const busy = $derived(phase === 'encoding' || phase === 'generating')
+  const englishIds = $derived(mode === 'beam' ? beams[0].ids : prefix)
+  const englishText = $derived(tr ? tr.en.decode(englishIds) : '')
 
   onMount(async () => {
     try {
@@ -51,264 +104,461 @@
         fetch(`${BASE}model/examples.json`).then((r) => r.json()),
         fetch(`${BASE}model/metrics.json`).then((r) => r.json()),
       ])
-      translator = t
+      tr = t
       examples = ex
       metrics = m
-      await run()
     } catch (e) {
       loadError = String(e)
     }
   })
 
-  async function run() {
-    if (!translator || !input.trim()) return
-    busy = true
-    playing = false
-    result = await translator.translate(input, method)
-    // open on an early content word (more interesting than the final <eos>)
-    step = Math.min(2, result.steps.length - 1)
-    busy = false
+  const stateOf = (stage: number, cur: number) => (cur < stage ? 'idle' : cur === stage ? 'active' : 'done')
+
+  async function tryIt() {
+    if (!tr || !input.trim() || busy) return
+    phase = 'encoding'
+    sel = null
+    history = []
+    view = -1
+    prefix = []
+    prefixLogp = 0
+    beams = [{ ids: [], logp: 0 }]
+    decStage = -1
+    src = await tr.encode(input)
+    for (let s = 0; s < ENC_CAPTIONS.length; s++) {
+      encStage = s
+      caption = ENC_CAPTIONS[s]
+      if (animate) await sleep(520)
+    }
+    encStage = 99
+    caption = `Encoded ${src.ids.length} French tokens in ${src.ms.toFixed(0)} ms. Now press Generate to write the first English word.`
+    phase = 'ready'
   }
+
+  async function playDecoder(fast = false) {
+    for (let s = 0; s < DEC_CAPTIONS.length; s++) {
+      decStage = s
+      caption = DEC_CAPTIONS[s]
+      if (animate && !fast) await sleep(330)
+    }
+    decStage = 99
+  }
+
+  async function step(withAnimation = true) {
+    if (!tr || !src || done) return
+    let gen: Gen
+    if (mode === 'beam') {
+      const bs = await tr.beamStep(src, beams, 3)
+      const best = bs.candidates[0]
+      const shown = bs.passes[best.parent] ? best.parent : bs.passes.findIndex((p) => p)
+      const p = bs.passes[shown]!
+      const cands = tr.candidates(p.logp, 8)
+      // if the best hypothesis had already finished, it carries its last token (<eos>) forward
+      const tokenId = best.token >= 0 ? best.token : best.ids.at(-1)!
+      gen = { mode, pass: p, cands, picked: cands.findIndex((c) => c.id === tokenId), tokenId, temperature: 1, beam: bs, beamView: shown }
+      history = [...history, gen]
+      view = history.length - 1
+      if (withAnimation) await playDecoder()
+      beams = bs.after
+    } else {
+      const p = await tr.forward(src, prefix)
+      let cands: Candidate[], picked: number
+      if (mode === 'greedy') {
+        cands = tr.candidates(p.logp, 8)
+        picked = 0
+      } else {
+        ;({ cands, pick: picked } = tr.sample(p.logp, temperature, topK))
+      }
+      gen = { mode, pass: p, cands, picked, tokenId: cands[picked].id, temperature, beamView: 0 }
+      history = [...history, gen]
+      view = history.length - 1
+      if (withAnimation) await playDecoder()
+      prefix = [...prefix, gen.tokenId]
+      prefixLogp += p.logp[gen.tokenId]
+    }
+    const word = tr.en.label(gen.tokenId)
+    caption = gen.mode === 'greedy'
+      ? `Greedy picked the most likely token "${word}" (${(gen.cands[0].p * 100).toFixed(1)}%).`
+      : gen.mode === 'sample'
+        ? `Sampled "${word}" from the top-${topK} at temperature ${temperature.toFixed(1)}. Re-roll to try another pick.`
+        : `Beam search kept the 3 best of ${gen.beam!.candidates.length} candidates. Best so far: "${tr.en.decode(beams[0].ids)}".`
+  }
+
+  async function generate() {
+    if (busy || done) return
+    phase = 'generating'
+    await step(true)
+    phase = done ? 'done' : 'ready'
+    if (done) caption = `Finished: <eos> reached. Click any word in the timeline to replay its forward pass.`
+  }
+
+  async function finish() {
+    if (busy || done) return
+    phase = 'generating'
+    while (!done) await step(false)
+    await playDecoder(true)
+    phase = 'done'
+    caption = `Finished in ${history.length} steps. Click any word in the timeline to replay its forward pass.`
+  }
+
+  async function reroll() {
+    if (!tr || busy || mode !== 'sample' || !history.length) return
+    const last = history[history.length - 1]
+    if (last.mode !== 'sample') return
+    phase = 'generating'
+    prefix = prefix.slice(0, -1)
+    prefixLogp -= last.pass.logp[last.tokenId]
+    const { cands, pick } = tr.sample(last.pass.logp, temperature, topK)
+    const gen: Gen = { ...last, cands, picked: pick, tokenId: cands[pick].id, temperature }
+    history = [...history.slice(0, -1), gen]
+    view = history.length - 1
+    decStage = 8
+    if (animate) await sleep(350)
+    decStage = 99
+    prefix = [...prefix, gen.tokenId]
+    prefixLogp += last.pass.logp[gen.tokenId]
+    caption = `Re-rolled: sampled "${tr.en.label(gen.tokenId)}" this time.`
+    phase = isDone(prefix) ? 'done' : 'ready'
+  }
+
+  function setMode(m: Mode) {
+    if (m === mode || busy) return
+    if (m === 'beam') beams = [{ ids: [...prefix], logp: prefixLogp }]
+    else if (mode === 'beam') { prefix = [...beams[0].ids]; prefixLogp = beams[0].logp }
+    mode = m
+    if (phase === 'done' && !done) phase = 'ready'
+  }
+
+  async function replay(i: number) {
+    if (busy) return
+    view = i
+    const prev = phase
+    phase = 'generating'
+    await playDecoder()
+    caption = `Replayed step ${i + 1}: predicting "${tr!.en.label(history[i].tokenId)}".`
+    phase = prev
+  }
+
+  function open(lane: 'enc' | 'dec', kind: Kind, layer = 0) {
+    sel = sel && sel.lane === lane && sel.kind === kind && sel.layer === layer ? null : { lane, kind, layer }
+    setTimeout(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30)
+  }
+  const isSel = (lane: string, kind: string, layer = 0) => sel?.lane === lane && sel?.kind === kind && sel?.layer === layer
 
   function useExample(i: number) {
     input = examples[i].fr
-    reference = examples[i].en
-    run()
-  }
-
-  async function play() {
-    if (!result) return
-    playing = true
-    for (step = 0; step < result.steps.length && playing; step++) {
-      await new Promise((r) => setTimeout(r, 650))
-    }
-    step = Math.min(step, result.steps.length - 1)
-    playing = false
+    tryIt()
   }
 </script>
 
-<header>
-  <div class="wrap">
-    <p class="eyebrow">Transformer Translation Explainer</p>
-    <h1>How a small Transformer translates French into English, one token at a time</h1>
-    <p class="lede">
-      A 2.5M-parameter encoder–decoder Transformer, written from scratch in PyTorch and trained for
-      6.4 minutes on a laptop CPU using the Multi30k image-caption dataset. It runs <b>live in your browser</b>
-      (ONNX Runtime WebAssembly). Type a French sentence and step through every stage.
-    </p>
+<!-- ───────────── reusable column snippets ───────────── -->
+{#snippet vecCol(title: string, sub: string, rows: Matrix | null, n: number, st: string, lane: 'enc' | 'dec', kind: Kind, layer: number, hover: number | null, last = false)}
+  <button class={`col ${st}`} class:selected={isSel(lane, kind, layer)} onclick={() => open(lane, kind, layer)} disabled={!rows}>
+    <span class="col-title">{title}</span><span class="col-sub">{sub}</span>
+    <span class="col-body" style={`height:${n * ROW}px`}>
+      {#if rows}<MiniMatrix {rows} rowH={ROW} width={VW} kind="vector" activeRow={hover} highlightRow={last ? n - 1 : null} />{/if}
+    </span>
+  </button>
+{/snippet}
+
+{#snippet attnCol(title: string, sub: string, rows: Matrix | null, n: number, st: string, lane: 'enc' | 'dec', kind: Kind, layer: number, hover: number | null, causal = false)}
+  <button class={`col attn ${st}`} class:selected={isSel(lane, kind, layer)} onclick={() => open(lane, kind, layer)} disabled={!rows}>
+    <span class="col-title">{title}</span><span class="col-sub">{sub}</span>
+    <span class="col-body" style={`height:${n * ROW}px`}>
+      {#if rows}<MiniMatrix {rows} rowH={ROW} width={VW} kind="attn" activeRow={hover} {causal} />{/if}
+    </span>
+  </button>
+{/snippet}
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">FR→EN</span>
+    <div>
+      <b>Transformer Translation Explainer</b>
+      <span class="tagline">A from-scratch Transformer translating French, live in your browser</span>
+    </div>
   </div>
+  <div class="inputrow">
+    <input id="fr" bind:value={input} disabled={busy} onkeydown={(e) => e.key === 'Enter' && tryIt()} aria-label="French sentence" />
+    <select aria-label="Example sentences" onchange={(e) => { const i = +(e.currentTarget as HTMLSelectElement).value; if (i >= 0) useExample(i) }} disabled={busy}>
+      <option value="-1">Examples ▾</option>
+      {#each examples.slice(0, 20) as ex, i}<option value={i}>{ex.fr}</option>{/each}
+    </select>
+    <button class="primary big" onclick={tryIt} disabled={!tr || busy}>{phase === 'idle' ? 'Try ▶' : 'Try again ↺'}</button>
+  </div>
+  {#if loadError}<p class="error">Could not load the model: {loadError}</p>{:else if !tr}<p class="loading">Loading the 10 MB model into your browser…</p>{/if}
 </header>
 
-<main class="wrap">
-  <section class="card input-card">
-    <label for="fr">French input</label>
-    <div class="row">
-      <input id="fr" bind:value={input} onkeydown={(e) => e.key === 'Enter' && run()} placeholder="Une femme joue de la guitare." />
-      <div class="seg" role="radiogroup" aria-label="Decoding method">
-        <button class:on={method === 'greedy'} role="radio" aria-checked={method === 'greedy'} onclick={() => { method = 'greedy'; run() }}>Greedy</button>
-        <button class:on={method === 'beam'} role="radio" aria-checked={method === 'beam'} onclick={() => { method = 'beam'; run() }}>Beam (k=3)</button>
-      </div>
-      <button class="primary" onclick={run} disabled={!translator || busy}>{busy ? 'Translating…' : 'Translate'}</button>
+<div class="caption" aria-live="polite"><span class="dot" class:pulsing={busy}></span>{caption}</div>
+
+<main>
+  <div class="canvas">
+    <!-- ───────────── ENCODER LANE ───────────── -->
+    <section class="lane" aria-label="Encoder">
+      <div class="lane-label"><b>Encoder</b><span>reads the French sentence: runs once</span></div>
+      {#if src}
+        {@const n = src.ids.length}
+        <div class="lane-row">
+          <button class={`col tokens ${stateOf(0, encStage)}`} class:selected={isSel('enc', 'tokens')} onclick={() => open('enc', 'tokens')}>
+            <span class="col-title">Tokens</span><span class="col-sub">French</span>
+            <span class="col-body">
+              {#each src.labels as l, i}
+                <span class="tok" class:hl={hoverEnc === i} role="presentation" style={`height:${ROW}px`}
+                      onmouseenter={() => (hoverEnc = i)} onmouseleave={() => (hoverEnc = null)}>{l}</span>
+              {/each}
+            </span>
+          </button>
+          <Flow {n} rowH={ROW} lit={encStage >= 1} active={encStage === 1} hoverRow={hoverEnc} />
+          {@render vecCol('Embedding', '+ position', src.embed, n, stateOf(1, encStage), 'enc', 'embed', 0, hoverEnc)}
+          <Flow {n} rowH={ROW} lit={encStage >= 2} active={encStage === 2} hoverRow={hoverEnc} />
+          {#each [0, 1] as l}
+            <div class="layer" class:on={encStage >= 2 + l * 2}>
+              <span class="layer-label">Encoder layer {l + 1}</span>
+              <div class="layer-row">
+                {@render attnCol('Self-attn', '4 heads', meanHeads(src.attn, l), n, stateOf(2 + l * 2, encStage), 'enc', 'self', l, hoverEnc)}
+                <Flow {n} rowH={ROW} lit={encStage >= 3 + l * 2} active={encStage === 3 + l * 2} hoverRow={hoverEnc} />
+                {@render vecCol('Feed-fwd', '128→512→128', src.hidden[l], n, stateOf(3 + l * 2, encStage), 'enc', 'ffn', l, hoverEnc)}
+              </div>
+            </div>
+            <Flow {n} rowH={ROW} lit={encStage >= 4 + l * 2} active={encStage === 4 + l * 2} hoverRow={hoverEnc} />
+          {/each}
+          <button class={`col memory ${stateOf(6, encStage)}`} class:selected={isSel('enc', 'memory')} onclick={() => open('enc', 'memory')}>
+            <span class="col-title">Memory</span><span class="col-sub">keys & values</span>
+            <span class="col-body">
+              {#each src.labels as l, i}<span class="tok mem" class:hl={hoverEnc === i} style={`height:${ROW}px`}>{l}</span>{/each}
+            </span>
+          </button>
+        </div>
+      {:else}
+        <div class="placeholder">Press <b>Try ▶</b> to run the encoder on your French sentence.</div>
+      {/if}
+    </section>
+
+    <div class="bus" class:on={encStage >= 99}>
+      <span>⇣ The memory feeds every <b>cross-attention</b> block below. The decoder asks it "which French words matter now?"</span>
     </div>
-    <div class="examples">
-      <span>Try a test-set sentence:</span>
-      {#each examples.slice(0, 8) as ex, i}
-        <button class="chip" onclick={() => useExample(i)} title={ex.en}>{ex.fr.length > 38 ? ex.fr.slice(0, 36) + '…' : ex.fr}</button>
-      {/each}
-    </div>
-    {#if loadError}
-      <p class="error">Could not load the model: {loadError}</p>
-    {:else if !translator}
-      <p class="muted">Loading the model (≈10 MB)…</p>
-    {/if}
-    {#if result}
-      <div class="output">
-        <div><span class="tag">English ({result.method === 'beam' ? 'beam search' : 'greedy'})</span><p class="big">{result.text}</p></div>
-        {#if reference && examples.some((e) => e.fr === input)}
-          <div><span class="tag">Human reference</span><p class="ref">{reference}</p></div>
+
+    <!-- ───────────── DECODER LANE ───────────── -->
+    <section class="lane" aria-label="Decoder">
+      <div class="lane-label"><b>Decoder</b><span>writes English: one forward pass per Generate</span></div>
+      {#if src}
+        {@const labels = pass ? pass.inputLabels : ['<bos>']}
+        {@const n = labels.length}
+        {@const d = decStage}
+        <div class="lane-row">
+          <button class={`col tokens ${pass ? stateOf(0, d) : 'idle'}`} class:selected={isSel('dec', 'tokens')} onclick={() => open('dec', 'tokens')} disabled={!pass}>
+            <span class="col-title">So far</span><span class="col-sub">English input</span>
+            <span class="col-body">
+              {#each labels as l, i}
+                <span class="tok" class:hl={hoverDec === i} class:lastrow={i === n - 1} role="presentation" style={`height:${ROW}px`}
+                      onmouseenter={() => (hoverDec = i)} onmouseleave={() => (hoverDec = null)}>{l}</span>
+              {/each}
+            </span>
+          </button>
+          <Flow {n} rowH={ROW} lit={!!pass && d >= 1} active={d === 1} hoverRow={hoverDec} />
+          {@render vecCol('Embedding', '+ position', pass?.embed ?? null, n, pass ? stateOf(1, d) : 'idle', 'dec', 'embed', 0, hoverDec)}
+          <Flow {n} rowH={ROW} lit={!!pass && d >= 2} active={d === 2} hoverRow={hoverDec} />
+          {#each [0, 1] as l}
+            <div class="layer" class:on={!!pass && d >= 2 + l * 3}>
+              <span class="layer-label">Decoder layer {l + 1}</span>
+              <div class="layer-row">
+                {@render attnCol('Masked', 'self-attn', pass ? meanHeads(pass.selfAttn, l) : null, n, pass ? stateOf(2 + l * 3, d) : 'idle', 'dec', 'masked', l, hoverDec, true)}
+                <Flow {n} rowH={ROW} lit={!!pass && d >= 3 + l * 3} active={d === 3 + l * 3} hoverRow={hoverDec} />
+                {@render attnCol('Cross-attn', '⇡ memory', pass ? meanHeads(pass.crossAttn, l) : null, n, pass ? stateOf(3 + l * 3, d) : 'idle', 'dec', 'cross', l, hoverDec)}
+                <Flow {n} rowH={ROW} lit={!!pass && d >= 4 + l * 3} active={d === 4 + l * 3} hoverRow={hoverDec} />
+                {@render vecCol('Feed-fwd', '128→512→128', pass?.hidden[l] ?? null, n, pass ? stateOf(4 + l * 3, d) : 'idle', 'dec', 'ffn', l, hoverDec, l === 1)}
+              </div>
+            </div>
+            <Flow {n} rowH={ROW} lit={!!pass && d >= 5 + l * 3} active={d === 5 + l * 3} hoverRow={hoverDec} />
+          {/each}
+          <button class={`col out ${pass ? stateOf(8, d) : 'idle'}`} class:selected={isSel('dec', 'out')} onclick={() => open('dec', 'out')} disabled={!pass}>
+            <span class="col-title">Next word</span><span class="col-sub">softmax over 4,000</span>
+            <span class="col-body out-body">
+              {#if current && d >= 8}
+                <ProbBars cands={current.cands} picked={d >= 99 ? current.picked : null} sampled={current.mode === 'sample'} compact />
+              {:else}
+                <span class="muted small">{pass ? 'computing…' : 'waiting for Generate'}</span>
+              {/if}
+            </span>
+          </button>
+        </div>
+      {:else}
+        <div class="placeholder">The decoder waits until the French sentence is encoded.</div>
+      {/if}
+    </section>
+  </div>
+
+  <!-- ───────────── GENERATE CONTROLS ───────────── -->
+  {#if src}
+    <section class="controls-card">
+      <div class="ctrl-row">
+        <div class="seg" role="radiogroup" aria-label="Decoding mode">
+          {#each [['greedy', 'Greedy'], ['sample', 'Sample'], ['beam', 'Beam k=3']] as [m, label]}
+            <button role="radio" aria-checked={mode === m} class:on={mode === m} onclick={() => setMode(m as Mode)} disabled={busy}>{label}</button>
+          {/each}
+        </div>
+        {#if mode === 'sample'}
+          <label class="slider">Temperature <b>{temperature.toFixed(1)}</b>
+            <input type="range" min="0.1" max="2" step="0.1" bind:value={temperature} disabled={busy} /></label>
+          <label class="slider">Top-k
+            <select bind:value={topK} disabled={busy}>{#each [3, 5, 10, 20] as k}<option value={k}>{k}</option>{/each}</select></label>
         {/if}
-        <p class="muted small">{result.steps.length} decoder steps · {result.ms.toFixed(0)} ms in your browser</p>
+        <span class="spacer"></span>
+        <label class="toggle"><input type="checkbox" bind:checked={animate} /> Animate</label>
+        {#if mode === 'sample'}<button onclick={reroll} disabled={busy || !history.length || history.at(-1)?.mode !== 'sample'}>🎲 Re-roll step</button>{/if}
+        <button onclick={finish} disabled={busy || done || phase === 'encoding'}>⏩ Finish</button>
+        <button class="primary big" onclick={generate} disabled={busy || done || phase === 'encoding'}>
+          {done ? '✓ Done' : mode === 'beam' ? 'Generate next step ▶' : 'Generate next word ▶'}
+        </button>
+      </div>
+      <p class="mode-help">
+        {#if mode === 'greedy'}<b>Greedy</b>: always take the highest bar. The same input always gives the same translation.
+        {:else if mode === 'sample'}<b>Sample</b>: divide the scores by the temperature, keep the top-{topK}, and roll a die. Low temperature ≈ greedy; high temperature = more surprising words.
+        {:else}<b>Beam search</b>: every click extends all 3 partial translations by one word and keeps the best 3 by Σ log p / L<sup>0.6</sup>.{/if}
+      </p>
+
+      {#if mode === 'beam'}
+        <table class="beams">
+          <thead><tr><th>Beam</th><th>Translation so far</th><th class="numc">Σ log p</th><th class="numc">score</th></tr></thead>
+          <tbody>
+            {#each beams as b, i}
+              <tr class:best={i === 0}><td>{['#1', '#2', '#3'][i]}</td><td>{tr?.en.decode(b.ids) || '<bos>'}{b.ids.at(-1) === EOS ? ' ⏹' : ''}</td>
+                <td class="numc">{b.logp.toFixed(2)}</td><td class="numc">{beamScore(b).toFixed(3)}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      {:else}
+        <div class="english">
+          <span class="tag">English so far</span>
+          <span class="eng-text">{englishText || '…'}</span>
+        </div>
+      {/if}
+
+      {#if history.length}
+        <div class="timeline">
+          <span class="tag">Timeline</span>
+          {#each history as h, i}
+            <button class="tl" class:now={i === view} onclick={() => replay(i)} disabled={busy}
+                    title={`${h.mode} · replay this forward pass`}>{tr?.en.label(h.tokenId)}{h.mode === 'sample' ? '🎲' : ''}</button>
+          {/each}
+        </div>
+      {/if}
+      {#if phase === 'done'}<p class="final">✓ <b>{englishText}</b></p>{/if}
+    </section>
+  {/if}
+
+  <!-- ───────────── DETAIL PANEL ───────────── -->
+  <section id="detail" class="detail-card">
+    {#if !src}
+      <p class="hint">After you press <b>Try</b>, click any block on the canvas to open it here.</p>
+    {:else if !sel}
+      <p class="hint">💡 Click any block (Embedding, Self-attn, Cross-attn, Feed-fwd, Next word) to see the math inside it.</p>
+    {:else if sel.lane === 'enc' && sel.kind === 'tokens'}
+      <h3>Tokenization</h3>
+      <p class="note">A byte-pair-encoding tokenizer (SentencePiece, 4,000 pieces, learned from the training sentences) splits text into frequent chunks. <code>_</code> marks the start of a word.</p>
+      <div class="chips">{#each src.labels as l, i}<span class="chip"><span class="mono">{l}</span><small>{src.ids[i]}</small></span>{/each}</div>
+    {:else if sel.lane === 'enc' && sel.kind === 'embed'}
+      <h3>Embedding + sinusoidal position</h3>
+      <p class="note">Each ID looks up a learned row of 128 numbers (×√128). Attention has no built-in sense of order, so a fixed sine/cosine wave pattern is added for each position. Notice the smooth stripes in the middle grid.</p>
+      <div class="three">
+        <div><h4>Token embedding</h4><VectorGrid rows={src.tokEmbed} labels={src.labels} scale={3} /></div>
+        <div><h4>+ Position encoding</h4><VectorGrid rows={src.posEnc} labels={src.labels} scale={1} /></div>
+        <div><h4>= Encoder input</h4><VectorGrid rows={src.embed} labels={src.labels} scale={3} /></div>
+      </div>
+      <p class="legend-note"><i class="sw neg"></i>negative <i class="sw zero"></i>≈ 0 <i class="sw pos"></i>positive</p>
+    {:else if sel.lane === 'enc' && sel.kind === 'self'}
+      <AttentionDetail title={`Encoder layer ${sel.layer + 1} · self-attention`} weights={src.attn} scores={src.scores} layer={sel.layer}
+                       rowLabels={src.labels} colLabels={src.labels}
+                       note="Each row is one French token asking 'which other French tokens help me understand myself?'. Every token can see the whole sentence." />
+    {:else if sel.kind === 'ffn'}
+      {@const rows = sel.lane === 'enc' ? src.hidden[sel.layer] : pass?.hidden[sel.layer]}
+      {@const labels = sel.lane === 'enc' ? src.labels : pass?.inputLabels ?? []}
+      <h3>{sel.lane === 'enc' ? 'Encoder' : 'Decoder'} layer {sel.layer + 1} · feed-forward network</h3>
+      <p class="note">Attention mixes information <i>between</i> tokens; the feed-forward network then processes each token <i>on its own</i>:
+        128 numbers → 512 (ReLU) → 128, followed by a skip connection and LayerNorm. Below: each token's 128-number vector leaving this layer.</p>
+      {#if rows}<VectorGrid {rows} {labels} scale={2} />{/if}
+    {:else if sel.lane === 'enc' && sel.kind === 'memory'}
+      <h3>Encoder memory</h3>
+      <p class="note">The final encoder vectors. They are computed once and reused at every decoder step as the keys and values for cross-attention.</p>
+      <VectorGrid rows={src.hidden[1]} labels={src.labels} scale={2} />
+    {:else if !pass}
+      <p class="hint">Press <b>Generate</b> to run the decoder first.</p>
+    {:else if sel.kind === 'tokens'}
+      <h3>Decoder input</h3>
+      <p class="note">The decoder starts from <code>&lt;bos&gt;</code>; after every step the chosen word is appended and the whole prefix goes through again. Only the <b>last row</b> predicts the next word.</p>
+      <div class="chips">{#each pass.inputLabels as l, i}<span class="chip"><span class="mono">{l}</span><small>{pass.inputIds[i]}</small></span>{/each}</div>
+    {:else if sel.kind === 'embed'}
+      <h3>English embedding + position</h3>
+      <p class="note">Separate 128-number embeddings for English pieces, plus the same sinusoidal position pattern.</p>
+      <VectorGrid rows={pass.embed} labels={pass.inputLabels} scale={3} />
+    {:else if sel.kind === 'masked'}
+      <AttentionDetail title={`Decoder layer ${sel.layer + 1} · masked self-attention`} weights={pass.selfAttn} scores={pass.selfScores} layer={sel.layer}
+                       rowLabels={pass.inputLabels} colLabels={pass.inputLabels} causal activeRow={pass.inputLabels.length - 1}
+                       note="English tokens look at earlier English tokens only. Future positions are masked to −∞ before softmax (hatched), so the model can't cheat during training." />
+    {:else if sel.kind === 'cross'}
+      <h3>Decoder layer {sel.layer + 1} · cross-attention (where translation happens)</h3>
+      <p class="note">The query comes from the English side, while keys and values come from the French memory. For the last row (the one predicting the next word) you can see which French words it reads. Nobody gave the model a dictionary; these alignments come from training alone.</p>
+      <CrossLinks weights={meanHeads(pass.crossAttn, sel.layer)} src={src.labels} tgt={pass.inputLabels} step={pass.inputLabels.length - 1} />
+      <AttentionDetail title="Per head" weights={pass.crossAttn} scores={pass.crossScores} layer={sel.layer}
+                       rowLabels={pass.inputLabels} colLabels={src.labels} activeRow={pass.inputLabels.length - 1}
+                       note="Rows: English query tokens · columns: French memory tokens." />
+    {:else if sel.kind === 'out' && current}
+      <h3>Next-word prediction</h3>
+      <p class="note">The last row's 128 numbers are multiplied by a 128 × 4,000 matrix (one score per English piece), then softmax turns the scores into probabilities.
+        {#if current.mode === 'sample'}Here the scores were divided by temperature {current.temperature.toFixed(1)} and the top-{current.cands.length} were renormalised before rolling the die.{/if}</p>
+      <div class="two">
+        <div><h4>Candidates</h4><ProbBars cands={current.cands} picked={current.picked} sampled={current.mode === 'sample'} /></div>
+        {#if current.beam}
+          <div>
+            <h4>All beam candidates this step (best 3 kept)</h4>
+            <table class="beams">
+              <thead><tr><th>from</th><th>candidate</th><th class="numc">score</th><th></th></tr></thead>
+              <tbody>
+                {#each current.beam.candidates as c}
+                  <tr class:pruned={!c.kept} class:best={c === current.beam.candidates[0]}>
+                    <td>{['#1', '#2', '#3'][c.parent]}</td><td>{tr?.en.decode(c.ids)}{c.done ? ' ⏹' : ''}</td>
+                    <td class="numc">{c.score.toFixed(3)}</td><td>{c.kept ? '✓ kept' : '✗ pruned'}</td></tr>
+                {/each}
+              </tbody>
+            </table>
+            <div class="beamview">Show forward pass of beam:
+              {#each current.beam.passes as p, i}{#if p}<button class:on={current.beamView === i} onclick={() => (history[view].beamView = i)}>{['#1', '#2', '#3'][i]}</button>{/if}{/each}
+            </div>
+          </div>
+        {/if}
       </div>
     {/if}
   </section>
 
-  {#if result && translator}
-    {@const S = result.srcLabels.length}
-    <nav class="pipeline" aria-label="Model stages">
-      <a href="#tokens">1 · Tokenize</a><span>→</span>
-      <a href="#embed">2 · Embed + position</a><span>→</span>
-      <a href="#encoder">3 · Encoder ×2</a><span>→</span>
-      <a href="#decoder">4 · Masked decoder ×2</a><span>→</span>
-      <a href="#cross">5 · Cross-attention</a><span>→</span>
-      <a href="#next">6 · Next token</a>
-    </nav>
-
-    <section class="card" id="tokens">
-      <h2><span class="badge">1</span> Tokenization: text → subword IDs</h2>
-      <p>
-        The model never sees letters or whole words. A <b>byte-pair-encoding</b> tokenizer (SentencePiece, 4,000 pieces per language,
-        learned only from the training sentences) splits the sentence into frequent chunks. <code>_</code> marks the start of a word.
-        Special tokens <code>&lt;bos&gt;</code>/<code>&lt;eos&gt;</code> mark the beginning and end.
-      </p>
-      <div class="tokens">
-        {#each result.srcLabels as label, i}
-          <span class="token" class:hl={hoverSrc === i} role="presentation"
-                onmouseenter={() => (hoverSrc = i)} onmouseleave={() => (hoverSrc = null)}>
-            <span class="piece">{label}</span><span class="id">{result.srcIds[i]}</span>
-          </span>
-        {/each}
-      </div>
-    </section>
-
-    <section class="card" id="embed">
-      <h2><span class="badge">2</span> Embedding + sinusoidal position</h2>
-      <p>
-        Each ID is looked up in a learned table and becomes a vector of <b>128 numbers</b> (scaled by √128). Attention by itself has
-        no sense of order, so a fixed <b>sinusoidal position encoding</b> (sin/cos waves of different frequencies) is added.
-        Notice the smooth wave pattern in the middle grid. It's identical for every sentence and changes only with position.
-      </p>
-      <div class="three">
-        <div><h3>Token embedding</h3><VectorGrid rows={result.tokEmbed} labels={result.srcLabels} scale={3} activeRow={hoverSrc} /></div>
-        <div><h3>+ Position encoding</h3><VectorGrid rows={result.posEnc} labels={result.srcLabels} scale={1} activeRow={hoverSrc} /></div>
-        <div><h3>= Encoder input</h3><VectorGrid rows={result.embed} labels={result.srcLabels} scale={3} activeRow={hoverSrc} /></div>
-      </div>
-      <p class="legend-note"><i class="sw neg"></i>negative <i class="sw zero"></i>≈ 0 <i class="sw pos"></i>positive · hover a cell for its value</p>
-    </section>
-
-    <section class="card" id="encoder">
-      <h2><span class="badge">3</span> Encoder self-attention: French words look at each other</h2>
-      <p>
-        In each of the 2 encoder layers, every French token builds a <b>query</b>, <b>key</b> and <b>value</b> (4 heads × 32 numbers).
-        Its attention weights are <code>softmax(Q·Kᵀ / √32)</code>: each <b>row</b> below sums to 100% and shows where that token gathers
-        information from. A feed-forward network (128 → 512 → 128), skip connections and LayerNorm follow.
-      </p>
-      <div class="controls">
-        <span>Layer</span>{#each [0, 1] as l}<button class:on={encLayer === l} onclick={() => (encLayer = l)}>{l + 1}</button>{/each}
-        <span>Head</span>{#each heads as h}<button class:on={encHead === h} onclick={() => (encHead = h)}>{headName(h)}</button>{/each}
-      </div>
-      <Heatmap matrix={pick(result.encAttn, encLayer, encHead)} rowLabels={result.srcLabels} colLabels={result.srcLabels}
-               rowTitle="query (French)" colTitle="key (French)" activeRow={hoverSrc}
-               onhover={(r) => (hoverSrc = r)} />
-      <p class="axis-note">rows = token doing the looking · columns = token being looked at · darker = more attention</p>
-    </section>
-
-    <section class="card stepper">
-      <div class="step-controls">
-        <button class="primary" onclick={play} disabled={playing}>{playing ? 'Playing…' : '▶ Replay decoding'}</button>
-        <input type="range" min="0" max={result.steps.length - 1} bind:value={step} aria-label="Decoder step" />
-        <span class="step-label">step {step + 1}/{result.steps.length}: predicting <b>{result.steps[step].chosen.label}</b></span>
-      </div>
-      <div class="sofar">
-        {#each result.outLabels as label, t}
-          <button class="token small" class:done={t < step} class:now={t === step} class:future={t > step} onclick={() => (step = t)}>{label}</button>
-        {/each}
-      </div>
-      <p class="muted small">The decoder writes English left to right. Use the slider (or click a token) to choose which step the next three panels show.</p>
-    </section>
-
-    <section class="card" id="decoder">
-      <h2><span class="badge">4</span> Masked decoder self-attention: no peeking at the future</h2>
-      <p>
-        The decoder reads the English it has written so far, starting from <code>&lt;bos&gt;</code>. A <b>causal mask</b> (hatched cells)
-        forbids attending to later positions, so training on whole sentences works the same way as generating one token at a time.
-      </p>
-      <div class="controls">
-        <span>Layer</span>{#each [0, 1] as l}<button class:on={decLayer === l} onclick={() => (decLayer = l)}>{l + 1}</button>{/each}
-        <span>Head</span>{#each heads as h}<button class:on={decHead === h} onclick={() => (decHead = h)}>{headName(h)}</button>{/each}
-      </div>
-      <Heatmap matrix={pick(result.selfAttn, decLayer, decHead)} rowLabels={decInputs} colLabels={decInputs}
-               rowTitle="query (English so far)" colTitle="key (English so far)"
-               isMasked={(r, c) => c > r} activeRow={step} />
-    </section>
-
-    <section class="card" id="cross">
-      <h2><span class="badge">5</span> Cross-attention: which French words drive each English word</h2>
-      <p>
-        This is where translation happens. Each decoder position sends a query to the <b>encoder output</b> and pulls in
-        information from the relevant French tokens. Pick a step to see the alignment. The model was never given a dictionary or
-        word alignments; these links emerge purely from training on sentence pairs.
-      </p>
-      <div class="controls">
-        <span>Layer</span>{#each [0, 1] as l}<button class:on={crossLayer === l} onclick={() => (crossLayer = l)}>{l + 1}</button>{/each}
-        <span>Head</span>{#each heads as h}<button class:on={crossHead === h} onclick={() => (crossHead = h)}>{headName(h)}</button>{/each}
-      </div>
-      <CrossLinks weights={pick(result.crossAttn, crossLayer, crossHead)} src={result.srcLabels} tgt={result.outLabels}
-                  {step} onstep={(t) => (step = t)} />
-      <details>
-        <summary>Full alignment matrix (all steps)</summary>
-        <Heatmap matrix={pick(result.crossAttn, crossLayer, crossHead)} rowLabels={result.outLabels} colLabels={result.srcLabels}
-                 rowTitle="English output token" colTitle="French token" activeRow={step} />
-      </details>
-    </section>
-
-    <section class="card" id="next">
-      <h2><span class="badge">6</span> Next-token prediction</h2>
-      <p>
-        The last decoder vector is projected onto all 4,000 English pieces, and a softmax turns the scores into probabilities.
-        <b>Greedy</b> decoding always takes the top bar. <b>Beam search</b> keeps the 3 best partial sentences, ranked by
-        <code>Σ log p / L^0.6</code>, so an early low-probability choice can still win if it leads somewhere better.
-      </p>
-      <div class="two">
-        <div>
-          <h3>Top candidates at step {step + 1}</h3>
-          <ProbBars top={result.steps[step].top} chosen={result.steps[step].chosen} />
-        </div>
-        <div>
-          {#if result.steps[step].beams}
-            <h3>Beams kept after step {step + 1}</h3>
-            <table class="beams">
-              <thead><tr><th>#</th><th>partial translation</th><th>Σ log p</th><th>score</th></tr></thead>
-              <tbody>
-                {#each result.steps[step].beams! as b, i}
-                  <tr class:best={i === 0}><td>{i + 1}</td><td>{b.text}{b.done ? ' ⏹' : ''}</td>
-                    <td class="numc">{b.logp.toFixed(2)}</td><td class="numc">{b.score.toFixed(3)}</td></tr>
-                {/each}
-              </tbody>
-            </table>
-            <p class="muted small">⏹ = finished with &lt;eos&gt;. Score = Σ log p / L^0.6 (higher is better).</p>
-          {:else}
-            <h3>Greedy decoding</h3>
-            <p class="muted">Greedy keeps a single hypothesis: the highlighted bar. Switch to <b>Beam (k=3)</b> above to watch three hypotheses compete.</p>
-          {/if}
-        </div>
-      </div>
-    </section>
-  {/if}
-
+  <!-- ───────────── ABOUT ───────────── -->
   {#if metrics}
-    <section class="card" id="results">
-      <h2>Results on the 1,000-sentence Multi30k test set</h2>
+    <details class="about">
+      <summary>About this model: results & training</summary>
       <div class="two">
         <div>
-          <table class="results">
-            <thead><tr><th>Decoding</th><th>Beam width</th><th>BLEU</th><th>Time (CPU)</th></tr></thead>
+          <table class="beams">
+            <thead><tr><th>Decoding</th><th>Beam width</th><th class="numc">BLEU</th><th class="numc">Time (CPU)</th></tr></thead>
             <tbody>
               <tr><td>Greedy</td><td>1</td><td class="numc">{metrics.greedy.bleu.toFixed(2)}</td><td class="numc">{metrics.greedy.seconds.toFixed(1)} s</td></tr>
               <tr><td>Beam search</td><td>3</td><td class="numc"><b>{metrics.beam.bleu.toFixed(2)}</b></td><td class="numc">{metrics.beam.seconds.toFixed(1)} s</td></tr>
             </tbody>
           </table>
-          <p class="muted small">SacreBLEU <code>{metrics.signature}</code></p>
+          <p class="muted small">1,000-sentence Multi30k test set · SacreBLEU <code>{metrics.signature}</code></p>
           <ul class="facts">
-            <li><b>{metrics.training.trainable_parameters.toLocaleString()}</b> trainable parameters (2 encoder + 2 decoder layers, d=128, 4 heads, FFN 512)</li>
-            <li>{metrics.training.epochs} epochs in {metrics.training.training_minutes} min on CPU · AdamW 3e-4 · gradient clipping 1.0</li>
+            <li><b>{metrics.training.trainable_parameters.toLocaleString()}</b> parameters · 2 encoder + 2 decoder layers · d=128 · 4 heads · FFN 512</li>
+            <li>{metrics.training.epochs} epochs in {metrics.training.training_minutes} min on a laptop CPU · AdamW 3e-4</li>
             <li>Best validation perplexity <b>{metrics.training.best_val_perplexity}</b></li>
-            <li>Beam search gains <b>+{(metrics.beam.bleu - metrics.greedy.bleu).toFixed(1)} BLEU</b> for ~{(metrics.beam.seconds / metrics.greedy.seconds).toFixed(0)}× the decoding time.</li>
           </ul>
         </div>
-        <div>
-          <h3>Training curve</h3>
-          <LossChart train={metrics.training.train_loss} val={metrics.training.val_loss} />
-        </div>
+        <div><h4>Training curve</h4><LossChart train={metrics.training.train_loss} val={metrics.training.val_loss} /></div>
       </div>
-    </section>
+    </details>
   {/if}
 </main>
 
-<footer class="wrap">
-  <p>
-    Inspired by <a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a> (Georgia Tech Polo Club) and
-    <a href="https://bbycroft.net/llm">LLM Visualization</a> (Brendan Bycroft), which visualize decoder-only GPT models. This project
-    applies the idea to an encoder–decoder translation model. Data: <a href="https://github.com/multi30k/dataset">Multi30k</a>.
-    · <a href="https://github.com/dhruvsambavaram/transformer-translation-explainer">Source on GitHub</a>
-  </p>
+<footer>
+  Inspired by <a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a> and
+  <a href="https://bbycroft.net/llm">LLM Visualization</a>, applied to an encoder–decoder translation model ·
+  Data: <a href="https://github.com/multi30k/dataset">Multi30k</a> ·
+  <a href="https://github.com/dhruvsambavaram/transformer-translation-explainer">Source on GitHub</a>
 </footer>

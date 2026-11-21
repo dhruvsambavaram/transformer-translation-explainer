@@ -23,28 +23,49 @@ OUT = Path('web/public/model')
 
 
 class Encoder(nn.Module):
+    """src -> memory plus everything the explainer draws for the encoder lane."""
+
     def __init__(self, m):
         super().__init__()
         self.m = m
 
     def forward(self, src):
-        mask = self.m.make_src_mask(src)
-        tok = self.m.src_embedding(src) * (self.m.d_model ** 0.5)
-        embed = self.m.pos_encoding(tok)
-        memory, attns = self.m.encode(src, mask, return_attn=True)
-        return memory, torch.stack(attns, 0), tok, embed  # attn: [layers, batch, heads, S, S]
+        m = self.m
+        mask = m.make_src_mask(src)
+        tok = m.src_embedding(src) * (m.d_model ** 0.5)
+        x = embed = m.pos_encoding(tok)
+        attn, scores, hidden = [], [], []
+        for layer in m.encoder_layers:
+            x, w = layer(x, mask)
+            attn.append(w)
+            scores.append(layer.self_attn.scores)
+            hidden.append(x)
+        # attn/scores: [layers, batch, heads, S, S]; hidden: [layers, batch, S, 128]
+        return x, torch.stack(attn), torch.stack(scores), tok, embed, torch.stack(hidden)
 
 
 class DecoderStep(nn.Module):
+    """One decoder forward pass over the English prefix; returns next-token log-probs + internals."""
+
     def __init__(self, m):
         super().__init__()
         self.m = m
 
     def forward(self, tgt, memory, src):
-        src_mask, tgt_mask = self.m.make_src_mask(src), self.m.make_tgt_mask(tgt)
-        h, self_w, cross_w = self.m.decode(tgt, memory, src_mask, tgt_mask, return_attn=True)
-        logits = self.m.output_projection(h[:, -1])
-        return torch.log_softmax(logits, -1), torch.stack(self_w, 0), torch.stack(cross_w, 0)
+        m = self.m
+        src_mask, tgt_mask = m.make_src_mask(src), m.make_tgt_mask(tgt)
+        x = embed = m.pos_encoding(m.tgt_embedding(tgt) * (m.d_model ** 0.5))
+        sa, ss, ca, cs, hidden = [], [], [], [], []
+        for layer in m.decoder_layers:
+            x, sw, cw = layer(x, memory, src_mask, tgt_mask)
+            sa.append(sw)
+            ss.append(layer.self_attn.scores)
+            ca.append(cw)
+            cs.append(layer.cross_attn.scores)
+            hidden.append(x)
+        log_probs = torch.log_softmax(m.output_projection(x[:, -1]), -1)
+        return (log_probs, torch.stack(sa), torch.stack(ss), torch.stack(ca), torch.stack(cs),
+                embed, torch.stack(hidden))
 
 
 def export(module, args, path, inputs, outputs, axes):
@@ -72,21 +93,33 @@ def main():
 
     enc, dec = Encoder(model).eval(), DecoderStep(model).eval()
     with torch.no_grad():
-        memory, enc_attn, _, _ = enc(src)
+        memory, enc_attn = enc(src)[:2]
         ref = dec(tgt, memory, src)
-    export(enc, (src,), OUT / 'encoder.onnx', ['src'], ['memory', 'enc_attn', 'tok_embed', 'embed'],
-           {'src': {1: 'S'}, 'memory': {1: 'S'}, 'enc_attn': {3: 'S', 4: 'S'},
-            'tok_embed': {1: 'S'}, 'embed': {1: 'S'}})
+    export(enc, (src,), OUT / 'encoder.onnx', ['src'],
+           ['memory', 'enc_attn', 'enc_scores', 'tok_embed', 'embed', 'enc_hidden'],
+           {'src': {1: 'S'}, 'memory': {1: 'S'}, 'enc_attn': {3: 'S', 4: 'S'}, 'enc_scores': {3: 'S', 4: 'S'},
+            'tok_embed': {1: 'S'}, 'embed': {1: 'S'}, 'enc_hidden': {2: 'S'}})
     export(dec, (tgt, memory, src), OUT / 'decoder.onnx', ['tgt', 'memory', 'src'],
-           ['log_probs', 'self_attn', 'cross_attn'],
+           ['log_probs', 'self_attn', 'self_scores', 'cross_attn', 'cross_scores', 'dec_embed', 'dec_hidden'],
            {'tgt': {1: 'T'}, 'memory': {1: 'S'}, 'src': {1: 'S'},
-            'self_attn': {3: 'T', 4: 'T'}, 'cross_attn': {3: 'T', 4: 'S'}})
+            'self_attn': {3: 'T', 4: 'T'}, 'self_scores': {3: 'T', 4: 'T'},
+            'cross_attn': {3: 'T', 4: 'S'}, 'cross_scores': {3: 'T', 4: 'S'},
+            'dec_embed': {1: 'T'}, 'dec_hidden': {2: 'T'}})
 
     # Parity check with ONNX Runtime
     e = ort.InferenceSession(str(OUT / 'encoder.onnx'))
     d = ort.InferenceSession(str(OUT / 'decoder.onnx'))
-    mem_o, attn_o, _, _ = e.run(None, {'src': src.numpy()})
-    lp_o, _, _ = d.run(None, {'tgt': tgt.numpy(), 'memory': mem_o, 'src': src.numpy()})
+    mem_o, attn_o = e.run(None, {'src': src.numpy()})[:2]
+    lp_o = d.run(None, {'tgt': tgt.numpy(), 'memory': mem_o, 'src': src.numpy()})[0]
+    # dynamic-shape check: a longer English prefix and a different French sentence
+    src2 = torch.tensor([[BOS_ID] + fr_tok.encode('Deux femmes marchent sur la plage avec leurs chiens.') + [EOS_ID]])
+    tgt2 = torch.tensor([[BOS_ID] + en_tok.encode('Two women are walking on the beach with')])
+    with torch.no_grad():
+        mem2 = enc(src2)[0]
+        ref2 = dec(tgt2, mem2, src2)
+    out2 = d.run(None, {'tgt': tgt2.numpy(), 'memory': e.run(None, {'src': src2.numpy()})[0], 'src': src2.numpy()})
+    for a, b in zip(out2, ref2):
+        assert np.allclose(a, b.numpy(), atol=1e-3), 'dynamic-shape decoder mismatch'
     assert np.allclose(mem_o, memory.numpy(), atol=1e-4) and np.allclose(attn_o, enc_attn.numpy(), atol=1e-5)
     assert np.allclose(lp_o, ref[0].numpy(), atol=1e-3), 'decoder mismatch'
     print('ONNX parity OK')

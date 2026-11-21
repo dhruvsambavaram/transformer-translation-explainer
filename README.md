@@ -4,10 +4,25 @@
 
 I built an encoder–decoder Transformer **from scratch in PyTorch**, trained it to translate French into English,
 and then made an interactive page that shows what happens inside it while it translates. The trained model
-(≈2.5M parameters) runs **entirely in your browser** with ONNX Runtime WebAssembly. Type any French sentence
-and step through tokenization, embeddings, every attention head, and each next-token decision.
+(≈2.5M parameters) runs **entirely in your browser** with ONNX Runtime WebAssembly.
 
-![Explainer overview](docs/hero.png)
+![The whole model on one canvas: encoder lane on top, decoder lane below](docs/hero.png)
+
+## How to use it
+
+1. **Try ▶** encodes your French sentence once. The pulse runs through tokenization, embedding, and both
+   encoder layers, and the result is kept as the *memory*.
+2. **Generate next word ▶** runs **one decoder forward pass**. It animates through masked self-attention,
+   cross-attention into the French memory, the feed-forward layers, and the softmax, then adds one English word.
+   Keep clicking (or **⏩ Finish**) until `<eos>`.
+3. Pick a **decoding mode** at any point, even mid-sentence:
+   - **Greedy**: always take the most likely word.
+   - **Sample**: temperature + top-k sampling, with 🎲 **Re-roll** to redo a step and see a different pick.
+   - **Beam k=3**: each click extends all 3 partial translations and shows every candidate kept or pruned
+     by `Σ log p / L^0.6`.
+4. **Click any block** to open it: raw `Q·Kᵀ/√32` scores → softmax weights per head, the cross-attention
+   alignment, embedding + sinusoidal position vectors, feed-forward outputs, and next-word probabilities.
+   Hover a token to highlight its row through the lane. Click a word in the timeline to replay its forward pass.
 
 ## Why
 
@@ -17,20 +32,9 @@ Translation uses the original **encoder–decoder** design, which has a piece GP
 where each English word looks back at the French sentence. I wanted to see that alignment happen in a model
 I had written and trained myself.
 
-![Cross-attention: "dog" attends to "chien" and "noir"](docs/cross-attention.png)
+![Cross-attention: predicting "dog" reads "chien" and "noir"](docs/cross-attention.png)
 
-## What the page shows
-
-| Stage | What you see |
-|---|---|
-| 1. Tokenization | French text → SentencePiece BPE pieces and their IDs |
-| 2. Embedding + position | 128-d token embeddings, sinusoidal position encodings, and their sum, as heatmaps |
-| 3. Encoder self-attention | 2 layers × 4 heads (or the head mean) as an attention matrix |
-| 4. Masked decoder self-attention | Causal mask shown as hatched "can't look" cells |
-| 5. Cross-attention | Links from each English token to the French tokens it attends to, plus the full alignment matrix |
-| 6. Next-token prediction | Top-8 probabilities per step. With beam search, the 3 beams kept and their `Σ log p / L^0.6` scores |
-
-A step slider (or ▶ Replay) moves through the decoding one token at a time, and panels 4–6 follow it.
+![Beam search: every candidate, kept or pruned](docs/beam-search.png)
 
 ## Model
 
@@ -74,7 +78,8 @@ scripts/evaluate.py      greedy vs. beam BLEU on the test set → results/
 scripts/export_web.py    PyTorch → ONNX (encoder + decoder with attention outputs) + vocab JSON, with parity check
 checkpoints/             transformer_best.pth (lowest validation loss)
 tokenizers/              fr.model, en.model (SentencePiece)
-web/                     Svelte + TypeScript explainer (onnxruntime-web, D3)
+web/                     Svelte + TypeScript explainer: step-by-step engine (src/lib/translator.ts),
+                         SentencePiece BPE port (tokenizer.ts), canvas + detail components
 ```
 
 ## Run it yourself

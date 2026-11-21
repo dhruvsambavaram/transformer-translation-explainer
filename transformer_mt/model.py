@@ -54,6 +54,8 @@ class MultiHeadAttention(nn.Module):
         K = self.W_k(key).view(b, -1, self.num_heads, self.d_k).transpose(1, 2)
         V = self.W_v(value).view(b, -1, self.num_heads, self.d_k).transpose(1, 2)
         out, weights = scaled_dot_product_attention(Q, K, V, mask)
+        # raw scaled scores (before masking / softmax), kept only for visualisation
+        self.scores = torch.matmul(Q, K.transpose(-2, -1)) / math.sqrt(self.d_k)
         out = out.transpose(1, 2).contiguous().view(b, -1, self.d_model)
         return self.W_o(out), weights  # weights: [batch, heads, q_len, k_len]
 

@@ -80,6 +80,6 @@ export class Tokenizer {
     if (id === EOS) return '<eos>'
     if (id === PAD) return '<pad>'
     if (id === UNK) return '<unk>'
-    return this.pieces[id].replace(new RegExp(SPACE, 'g'), '_')
+    return (this.pieces[id] ?? '?').replace(new RegExp(SPACE, 'g'), '_')
   }
 }
