@@ -66,6 +66,11 @@ running until *every* sentence has finished, and I was removing the EOS token bu
 of 2.86 gave it away. Cutting each output at its first EOS took greedy to 28.3. The real gain from beam search
 is about **+1.4 BLEU**, not +20.
 
+Reproduce it: `python scripts/reproduce_eos_bug.py` runs the original buggy pipeline and both fixes on the test set.
+The original loop never stopped early: every batch ran all 64 steps, because finished sentences kept alternating
+between `.` and `<eos>` out of sync. Freezing finished sentences also makes greedy decoding ~3× faster.
+[Watch the 40-second explainer video](docs/eos-bug-explained.mp4).
+
 **Typical mistakes** (`results/test_translations.tsv` has all 1,000):
 - Rare words get swapped for common ones: *terrier de Boston* → "white bird", *réparent* (fixing) → "climbing".
 - Repetition: "…in the snow with snow in the background with snow and snow."
