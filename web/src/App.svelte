@@ -438,8 +438,10 @@
         <div class="timeline">
           <span class="tag">Timeline</span>
           {#each history as h, i}
+            {#if !(i === history.length - 1 && decStage < 99)}
             <button class="tl" class:now={i === view} onclick={() => replay(i)} disabled={busy}
                     title={`${h.mode} · replay this forward pass`}>{tr?.en.label(h.tokenId)}{h.mode === 'sample' ? '🎲' : ''}</button>
+            {/if}
           {/each}
         </div>
       {/if}

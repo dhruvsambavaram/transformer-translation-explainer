@@ -6,7 +6,7 @@ I built an encoder–decoder Transformer **from scratch in PyTorch**, trained it
 and then made an interactive page that shows what happens inside it while it translates. The trained model
 (≈2.5M parameters) runs **entirely in your browser** with ONNX Runtime WebAssembly.
 
-![The whole model on one canvas: encoder lane on top, decoder lane below](docs/hero.png)
+![Demo: encode once, then generate word by word with beam search](docs/demo.gif)
 
 ## How to use it
 
@@ -23,6 +23,8 @@ and then made an interactive page that shows what happens inside it while it tra
 4. **Click any block** to open it: raw `Q·Kᵀ/√32` scores → softmax weights per head, the cross-attention
    alignment, embedding + sinusoidal position vectors, feed-forward outputs, and next-word probabilities.
    Hover a token to highlight its row through the lane. Click a word in the timeline to replay its forward pass.
+
+![The whole model on one canvas: encoder lane on top, decoder lane below](docs/hero.png)
 
 ## Why
 
