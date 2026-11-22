@@ -13,6 +13,7 @@
   import CrossLinks from './lib/CrossLinks.svelte'
   import VectorGrid from './lib/VectorGrid.svelte'
   import LossChart from './lib/LossChart.svelte'
+  import TokenInspector from './lib/TokenInspector.svelte'
 
   ort.env.wasm.numThreads = 1
   const BASE = import.meta.env.BASE_URL
@@ -20,8 +21,8 @@
   const VW = 84 // width of vector / attention thumbnails
 
   type Mode = 'greedy' | 'sample' | 'beam'
-  type Kind = 'tokens' | 'embed' | 'self' | 'masked' | 'cross' | 'ffn' | 'memory' | 'out'
-  interface Sel { lane: 'enc' | 'dec'; kind: Kind; layer: number }
+  type Kind = 'tokens' | 'embed' | 'self' | 'masked' | 'cross' | 'ffn' | 'memory' | 'out' | 'inspect'
+  interface Sel { lane: 'enc' | 'dec'; kind: Kind; layer: number; tok?: number }
   interface Gen {
     mode: Mode
     pass: DecoderPass
@@ -93,6 +94,9 @@
   const done = $derived(mode === 'beam' ? beams.every((b) => isDone(b.ids)) : isDone(prefix))
   const current = $derived(view >= 0 ? history[view] : null)
   const pass = $derived(current ? (current.beam ? current.beam.passes[current.beamView] ?? current.pass : current.pass) : null)
+  /** French token pinned by the token inspector; highlighted across the encoder lane */
+  const pinned = $derived(sel?.kind === 'inspect' ? sel.tok ?? null : null)
+  const encHL = $derived(hoverEnc ?? pinned)
   const busy = $derived(phase === 'encoding' || phase === 'generating')
   const englishIds = $derived(mode === 'beam' ? beams[0].ids : prefix)
   const englishText = $derived(tr ? tr.en.decode(englishIds) : '')
@@ -243,6 +247,10 @@
     sel = sel && sel.lane === lane && sel.kind === kind && sel.layer === layer ? null : { lane, kind, layer }
     setTimeout(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30)
   }
+  function inspect(i: number) {
+    sel = { lane: 'enc', kind: 'inspect', layer: 0, tok: i }
+    setTimeout(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30)
+  }
   const isSel = (lane: string, kind: string, layer = 0) => sel?.lane === lane && sel?.kind === kind && sel?.layer === layer
 
   function useExample(i: number) {
@@ -299,33 +307,36 @@
       {#if src}
         {@const n = src.ids.length}
         <div class="lane-row">
-          <button class={`col tokens ${stateOf(0, encStage)}`} class:selected={isSel('enc', 'tokens')} onclick={() => open('enc', 'tokens')}>
-            <span class="col-title">Tokens</span><span class="col-sub">French</span>
+          <div class={`col tokens ${stateOf(0, encStage)}`} class:selected={isSel('enc', 'tokens') || pinned !== null}>
+            <button class="col-head" onclick={() => open('enc', 'tokens')} title="How the sentence was tokenized">
+              <span class="col-title">Tokens</span><span class="col-sub">click one ↓</span>
+            </button>
             <span class="col-body">
               {#each src.labels as l, i}
-                <span class="tok" class:hl={hoverEnc === i} role="presentation" style={`height:${ROW}px`}
-                      onmouseenter={() => (hoverEnc = i)} onmouseleave={() => (hoverEnc = null)}>{l}</span>
+                <button class="tok" class:hl={encHL === i} class:pinned={pinned === i} style={`height:${ROW}px`}
+                        onmouseenter={() => (hoverEnc = i)} onmouseleave={() => (hoverEnc = null)}
+                        onclick={() => inspect(i)} title={`Follow ${l} through the encoder`}>{l}</button>
               {/each}
             </span>
-          </button>
-          <Flow {n} rowH={ROW} lit={encStage >= 1} active={encStage === 1} hoverRow={hoverEnc} />
-          {@render vecCol('Embedding', '+ position', src.embed, n, stateOf(1, encStage), 'enc', 'embed', 0, hoverEnc)}
-          <Flow {n} rowH={ROW} lit={encStage >= 2} active={encStage === 2} hoverRow={hoverEnc} />
+          </div>
+          <Flow {n} rowH={ROW} lit={encStage >= 1} active={encStage === 1} hoverRow={encHL} />
+          {@render vecCol('Embedding', '+ position', src.embed, n, stateOf(1, encStage), 'enc', 'embed', 0, encHL)}
+          <Flow {n} rowH={ROW} lit={encStage >= 2} active={encStage === 2} hoverRow={encHL} />
           {#each [0, 1] as l}
             <div class="layer" class:on={encStage >= 2 + l * 2}>
               <span class="layer-label">Encoder layer {l + 1}</span>
               <div class="layer-row">
-                {@render attnCol('Self-attn', '4 heads', meanHeads(src.attn, l), n, stateOf(2 + l * 2, encStage), 'enc', 'self', l, hoverEnc)}
-                <Flow {n} rowH={ROW} lit={encStage >= 3 + l * 2} active={encStage === 3 + l * 2} hoverRow={hoverEnc} />
-                {@render vecCol('Feed-fwd', '128→512→128', src.hidden[l], n, stateOf(3 + l * 2, encStage), 'enc', 'ffn', l, hoverEnc)}
+                {@render attnCol('Self-attn', '4 heads', meanHeads(src.attn, l), n, stateOf(2 + l * 2, encStage), 'enc', 'self', l, encHL)}
+                <Flow {n} rowH={ROW} lit={encStage >= 3 + l * 2} active={encStage === 3 + l * 2} hoverRow={encHL} />
+                {@render vecCol('Feed-fwd', '128→512→128', src.hidden[l], n, stateOf(3 + l * 2, encStage), 'enc', 'ffn', l, encHL)}
               </div>
             </div>
-            <Flow {n} rowH={ROW} lit={encStage >= 4 + l * 2} active={encStage === 4 + l * 2} hoverRow={hoverEnc} />
+            <Flow {n} rowH={ROW} lit={encStage >= 4 + l * 2} active={encStage === 4 + l * 2} hoverRow={encHL} />
           {/each}
           <button class={`col memory ${stateOf(6, encStage)}`} class:selected={isSel('enc', 'memory')} onclick={() => open('enc', 'memory')}>
             <span class="col-title">Memory</span><span class="col-sub">keys & values</span>
             <span class="col-body">
-              {#each src.labels as l, i}<span class="tok mem" class:hl={hoverEnc === i} style={`height:${ROW}px`}>{l}</span>{/each}
+              {#each src.labels as l, i}<span class="tok mem" class:hl={encHL === i} style={`height:${ROW}px`}>{l}</span>{/each}
             </span>
           </button>
         </div>
@@ -454,7 +465,9 @@
     {#if !src}
       <p class="hint">After you press <b>Try</b>, click any block on the canvas to open it here.</p>
     {:else if !sel}
-      <p class="hint">💡 Click any block (Embedding, Self-attn, Cross-attn, Feed-fwd, Next word) to see the math inside it.</p>
+      <p class="hint">💡 Click any block (Embedding, Self-attn, Cross-attn, Feed-fwd, Next word) to see the math inside it, or click a French token to follow it through the encoder.</p>
+    {:else if sel.kind === 'inspect' && sel.tok !== undefined}
+      <TokenInspector {src} index={sel.tok} onpick={inspect} />
     {:else if sel.lane === 'enc' && sel.kind === 'tokens'}
       <h3>Tokenization</h3>
       <p class="note">A byte-pair-encoding tokenizer (SentencePiece, 4,000 pieces, learned from the training sentences) splits text into frequent chunks. <code>_</code> marks the start of a word.</p>

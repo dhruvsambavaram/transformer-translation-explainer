@@ -143,3 +143,10 @@ table.beams { width: 100%; border-collapse: collapse; font-size: 13px; }
 .facts { color: var(--text-secondary); font-size: 13px; padding-left: 18px; }
 
 footer { padding: 6px 24px 30px; font-size: 12px; color: var(--text-secondary); }
+
+/* ── token inspector hooks on the canvas ── */
+.col-head { display: flex; flex-direction: column; border: none; background: none; padding: 0; text-align: left; }
+.col-head:hover .col-title { color: var(--series-1); }
+button.tok { border: none; background: none; text-align: left; cursor: pointer; }
+button.tok:hover { background: var(--glow); }
+.tok.pinned { background: var(--violet) !important; color: white; }

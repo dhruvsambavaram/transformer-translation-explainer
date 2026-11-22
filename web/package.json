@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
-    "test": "node --experimental-strip-types --no-warnings tests/tokenizer.test.ts && tsx tests/translator.test.ts"
+    "test": "node --experimental-strip-types --no-warnings tests/tokenizer.test.ts && tsx tests/translator.test.ts && tsx tests/inspect.test.ts"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
