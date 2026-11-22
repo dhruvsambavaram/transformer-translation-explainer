@@ -132,12 +132,15 @@ class DecoderLayer(nn.Module):
 class Transformer(nn.Module):
     def __init__(self, src_vocab_size=4000, tgt_vocab_size=4000, d_model=128, num_heads=4,
                  num_encoder_layers=2, num_decoder_layers=2, d_ff=512, dropout=0.1, max_len=512,
-                 norm_first=False, emb_std=None, emb_norm=False, pe_scale=1.0, qk_norm=False):
+                 norm_first=False, emb_std=None, emb_norm=False, pe_scale=1.0, qk_norm=False, src_feat_dim=None):
         """norm_first: pre-LayerNorm blocks (default: post-norm, as trained).
         emb_std: initial std of the embedding tables (default: PyTorch's 1.0; the original paper's recipe is d_model**-0.5).
         emb_norm: LayerNorm on (embedding + position) before the first layer, on both sides (as in BERT / BART).
         pe_scale: multiply the sinusoidal position pattern (length 8) by this factor. Experiment only.
-        qk_norm: LayerNorm on queries and keys in every attention block (as in ViT-22B, Gemma 3, Qwen3)."""
+        qk_norm: LayerNorm on queries and keys in every attention block (as in ViT-22B, Gemma 3, Qwen3).
+        src_feat_dim: read the French side from a frozen pretrained bank (transformer_mt/frozen_src.py) of this width,
+            through a trainable Linear -> LayerNorm adapter, instead of the trainable embedding table. Call
+            model.src_features.attach(bank) before use. num_encoder_layers may be 0 (memory = adapter output)."""
         super().__init__()
         self.norm_first, self.emb_norm = norm_first, emb_norm
         self.src_embedding = nn.Embedding(src_vocab_size, d_model, padding_idx=PAD_ID)
@@ -162,6 +165,11 @@ class Transformer(nn.Module):
                 nn.init.normal_(emb.weight, std=emb_std)
                 with torch.no_grad():
                     emb.weight[PAD_ID].zero_()
+        self.src_feat_dim = src_feat_dim
+        if src_feat_dim:
+            from .frozen_src import FrozenFeatures
+            self.src_features = FrozenFeatures(src_feat_dim)
+            self.src_adapter = nn.Sequential(nn.Linear(src_feat_dim, d_model), nn.LayerNorm(d_model))
         self.output_projection = nn.Linear(d_model, tgt_vocab_size)
         self.dropout = nn.Dropout(dropout)
         self.d_model = d_model
@@ -178,7 +186,10 @@ class Transformer(nn.Module):
         return pad & causal.unsqueeze(0).unsqueeze(0)  # [batch, 1, tgt_len, tgt_len]
 
     def encode(self, src, src_mask, return_attn=False):
-        x = self.pos_encoding(self.src_embedding(src) * math.sqrt(self.d_model))
+        if self.src_feat_dim:  # frozen pretrained vectors -> 128 numbers of length ≈ √128, then the same position pattern
+            x = self.pos_encoding(self.src_adapter(self.src_features(src)))
+        else:
+            x = self.pos_encoding(self.src_embedding(src) * math.sqrt(self.d_model))
         x = self.dropout(self.src_emb_norm(x) if self.emb_norm else x)
         attns = []
         for layer in self.encoder_layers:

@@ -5,6 +5,9 @@
     python scripts/train.py --name small-emb --emb-std paper    # layer-1 experiment: embeddings start at 1/sqrt(128)
     python scripts/train.py --name pre-ln --norm-first          # layer-1 experiment: Pre-LayerNorm blocks
     python scripts/train.py --name emb-norm --emb-norm          # layer-1 experiment: one extra LayerNorm on the input
+    python scripts/train.py --name camembert-L0 --src camembert --enc-layers 0 --emb-std paper
+                                                                # post 4: frozen pretrained French side (build the banks
+                                                                # first: scripts/build_frozen_src.py)
 
 Same recipe as notebooks/transformer_fr_en.ipynb: separate BPE vocabularies per language learned on the
 training split, AdamW 3e-4, batch 128, gradient clipping 1.0, 15 epochs, best epoch by validation loss.
@@ -29,6 +32,7 @@ from torch.utils.data import DataLoader
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from transformer_mt.data import TranslationDataset, collate, load_pairs  # noqa: E402
 from transformer_mt.decoding import greedy_decode, ids_to_text  # noqa: E402
+from transformer_mt.frozen_src import SOURCES, FrozenSource  # noqa: E402
 from transformer_mt.model import BOS_ID, EOS_ID, PAD_ID, UNK_ID, Transformer  # noqa: E402
 
 
@@ -75,6 +79,8 @@ def bleu_greedy(model, pairs, fr, en, device):
 def layer1_stats(model, pairs, fr, device):
     """Share of encoder head rows whose largest weight is > 0.9, and mean entropy (nats), per layer."""
     sharp, ent = [[] for _ in model.encoder_layers], [[] for _ in model.encoder_layers]
+    if not model.encoder_layers:
+        return {'sharp_share': [], 'entropy': []}
     for f, _ in pairs:
         src = torch.tensor([[BOS_ID] + fr.encode(f) + [EOS_ID]], device=device)
         _, attns = model.encode(src, model.make_src_mask(src), return_attn=True)
@@ -97,6 +103,9 @@ def main():
     ap.add_argument('--pe-scale', type=float, default=1.0, help='multiply the position pattern (experiment)')
     ap.add_argument('--emb-lr-mult', type=float, default=1.0, help='learning-rate multiplier for the two embedding tables (experiment)')
     ap.add_argument('--emb-std', default=None, help="initial embedding std: a number, or 'paper' = d_model**-0.5")
+    ap.add_argument('--src', default='bpe', choices=('bpe',) + SOURCES,
+                    help='French side: bpe = trainable BPE + embedding table (default); otherwise a frozen pretrained bank')
+    ap.add_argument('--enc-layers', type=int, default=2, help='encoder layers on top of the French vectors (0 = none)')
     ap.add_argument('--epochs', type=int, default=15)
     ap.add_argument('--seed', type=int, default=42)
     ap.add_argument('--device', default='cpu')
@@ -109,6 +118,9 @@ def main():
     train, val, test = load_pairs('train'), load_pairs('val'), load_pairs('test_2016_flickr')
     tok = {}
     for side, col in (('fr', 0), ('en', 1)):
+        if side == 'fr' and args.src != 'bpe':
+            tok[side] = FrozenSource(args.src)
+            continue
         proto = train_tokenizer([p[col] for p in train], args.vocab, args.tokenizer)
         (out / f'{side}.model').write_bytes(proto)
         tok[side] = spm.SentencePieceProcessor(model_proto=proto)
@@ -121,9 +133,13 @@ def main():
     val_loader = DataLoader(TranslationDataset(val, fr, en), batch_size=64, collate_fn=collate)
 
     emb_std = (128 ** -0.5 if args.emb_std == 'paper' else float(args.emb_std)) if args.emb_std else None
-    model = Transformer(src_vocab_size=V[0], tgt_vocab_size=V[1], norm_first=args.norm_first, emb_std=emb_std,
-                        emb_norm=args.emb_norm, pe_scale=args.pe_scale,
-                        qk_norm=args.qk_norm).to(args.device)
+    frozen = args.src != 'bpe'
+    model = Transformer(src_vocab_size=4 if frozen else V[0], tgt_vocab_size=V[1], norm_first=args.norm_first, emb_std=emb_std,
+                        emb_norm=args.emb_norm, pe_scale=args.pe_scale, qk_norm=args.qk_norm,
+                        num_encoder_layers=args.enc_layers,
+                        src_feat_dim=fr.bank.shape[1] if frozen else None).to(args.device)
+    if frozen:
+        model.src_features.attach(fr.bank)
     criterion = nn.CrossEntropyLoss(ignore_index=PAD_ID)
     emb = [model.src_embedding.weight, model.tgt_embedding.weight]
     rest = [p for p in model.parameters() if all(p is not e for e in emb)]
