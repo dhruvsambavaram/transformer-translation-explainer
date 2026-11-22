@@ -47,12 +47,20 @@ class MultiHeadAttention(nn.Module):
         self.W_k = nn.Linear(d_model, d_model)
         self.W_v = nn.Linear(d_model, d_model)
         self.W_o = nn.Linear(d_model, d_model)
+        self.qk_norm = False
+
+    def enable_qk_norm(self):
+        """QK-norm: LayerNorm each head's queries and keys before Q·Kᵀ, so the scores can't grow huge (experiment)."""
+        self.qk_norm = True
+        self.q_norm, self.k_norm = nn.LayerNorm(self.d_k), nn.LayerNorm(self.d_k)
 
     def forward(self, query, key, value, mask=None):
         b = query.size(0)
         Q = self.W_q(query).view(b, -1, self.num_heads, self.d_k).transpose(1, 2)
         K = self.W_k(key).view(b, -1, self.num_heads, self.d_k).transpose(1, 2)
         V = self.W_v(value).view(b, -1, self.num_heads, self.d_k).transpose(1, 2)
+        if self.qk_norm:
+            Q, K = self.q_norm(Q), self.k_norm(K)
         out, weights = scaled_dot_product_attention(Q, K, V, mask)
         # raw scaled scores (before masking / softmax), kept only for visualisation
         self.scores = torch.matmul(Q, K.transpose(-2, -1)) / math.sqrt(self.d_k)
@@ -124,11 +132,14 @@ class DecoderLayer(nn.Module):
 class Transformer(nn.Module):
     def __init__(self, src_vocab_size=4000, tgt_vocab_size=4000, d_model=128, num_heads=4,
                  num_encoder_layers=2, num_decoder_layers=2, d_ff=512, dropout=0.1, max_len=512,
-                 norm_first=False, emb_std=None):
+                 norm_first=False, emb_std=None, emb_norm=False, pe_scale=1.0, qk_norm=False):
         """norm_first: pre-LayerNorm blocks (default: post-norm, as trained).
-        emb_std: initial std of the embedding tables (default: PyTorch's 1.0; the original paper's recipe is d_model**-0.5)."""
+        emb_std: initial std of the embedding tables (default: PyTorch's 1.0; the original paper's recipe is d_model**-0.5).
+        emb_norm: LayerNorm on (embedding + position) before the first layer, on both sides (as in BERT / BART).
+        pe_scale: multiply the sinusoidal position pattern (length 8) by this factor. Experiment only.
+        qk_norm: LayerNorm on queries and keys in every attention block (as in ViT-22B, Gemma 3, Qwen3)."""
         super().__init__()
-        self.norm_first = norm_first
+        self.norm_first, self.emb_norm = norm_first, emb_norm
         self.src_embedding = nn.Embedding(src_vocab_size, d_model, padding_idx=PAD_ID)
         self.tgt_embedding = nn.Embedding(tgt_vocab_size, d_model, padding_idx=PAD_ID)
         self.pos_encoding = PositionalEncoding(d_model, max_len)
@@ -138,6 +149,14 @@ class Transformer(nn.Module):
             [DecoderLayer(d_model, num_heads, d_ff, dropout, norm_first) for _ in range(num_decoder_layers)])
         if norm_first:  # pre-norm stacks need a final LayerNorm on each side
             self.enc_norm, self.dec_norm = nn.LayerNorm(d_model), nn.LayerNorm(d_model)
+        if qk_norm:
+            for mod in self.modules():
+                if isinstance(mod, MultiHeadAttention):
+                    mod.enable_qk_norm()
+        if pe_scale != 1.0:
+            self.pos_encoding.pe.mul_(pe_scale)
+        if emb_norm:
+            self.src_emb_norm, self.tgt_emb_norm = nn.LayerNorm(d_model), nn.LayerNorm(d_model)
         if emb_std is not None:
             for emb in (self.src_embedding, self.tgt_embedding):
                 nn.init.normal_(emb.weight, std=emb_std)
@@ -159,7 +178,8 @@ class Transformer(nn.Module):
         return pad & causal.unsqueeze(0).unsqueeze(0)  # [batch, 1, tgt_len, tgt_len]
 
     def encode(self, src, src_mask, return_attn=False):
-        x = self.dropout(self.pos_encoding(self.src_embedding(src) * math.sqrt(self.d_model)))
+        x = self.pos_encoding(self.src_embedding(src) * math.sqrt(self.d_model))
+        x = self.dropout(self.src_emb_norm(x) if self.emb_norm else x)
         attns = []
         for layer in self.encoder_layers:
             x, w = layer(x, src_mask)
@@ -169,7 +189,8 @@ class Transformer(nn.Module):
         return (x, attns) if return_attn else x
 
     def decode(self, tgt, memory, src_mask, tgt_mask, return_attn=False):
-        x = self.dropout(self.pos_encoding(self.tgt_embedding(tgt) * math.sqrt(self.d_model)))
+        x = self.pos_encoding(self.tgt_embedding(tgt) * math.sqrt(self.d_model))
+        x = self.dropout(self.tgt_emb_norm(x) if self.emb_norm else x)
         self_attns, cross_attns = [], []
         for layer in self.decoder_layers:
             x, sw, cw = layer(x, memory, src_mask, tgt_mask)

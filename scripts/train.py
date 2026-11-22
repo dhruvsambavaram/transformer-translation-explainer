@@ -4,6 +4,7 @@
     python scripts/train.py --name v1000 --vocab 1000           # tokenizer experiment
     python scripts/train.py --name small-emb --emb-std paper    # layer-1 experiment: embeddings start at 1/sqrt(128)
     python scripts/train.py --name pre-ln --norm-first          # layer-1 experiment: Pre-LayerNorm blocks
+    python scripts/train.py --name emb-norm --emb-norm          # layer-1 experiment: one extra LayerNorm on the input
 
 Same recipe as notebooks/transformer_fr_en.ipynb: separate BPE vocabularies per language learned on the
 training split, AdamW 3e-4, batch 128, gradient clipping 1.0, 15 epochs, best epoch by validation loss.
@@ -91,6 +92,10 @@ def main():
     ap.add_argument('--vocab', type=int, default=4000, help='pieces per language')
     ap.add_argument('--tokenizer', default='bpe', choices=['bpe', 'unigram', 'char'])
     ap.add_argument('--norm-first', action='store_true')
+    ap.add_argument('--emb-norm', action='store_true', help='LayerNorm on embedding+position before layer 1 (BERT-style)')
+    ap.add_argument('--qk-norm', action='store_true', help='LayerNorm on queries and keys in every attention block')
+    ap.add_argument('--pe-scale', type=float, default=1.0, help='multiply the position pattern (experiment)')
+    ap.add_argument('--emb-lr-mult', type=float, default=1.0, help='learning-rate multiplier for the two embedding tables (experiment)')
     ap.add_argument('--emb-std', default=None, help="initial embedding std: a number, or 'paper' = d_model**-0.5")
     ap.add_argument('--epochs', type=int, default=15)
     ap.add_argument('--seed', type=int, default=42)
@@ -116,9 +121,13 @@ def main():
     val_loader = DataLoader(TranslationDataset(val, fr, en), batch_size=64, collate_fn=collate)
 
     emb_std = (128 ** -0.5 if args.emb_std == 'paper' else float(args.emb_std)) if args.emb_std else None
-    model = Transformer(src_vocab_size=V[0], tgt_vocab_size=V[1], norm_first=args.norm_first, emb_std=emb_std).to(args.device)
+    model = Transformer(src_vocab_size=V[0], tgt_vocab_size=V[1], norm_first=args.norm_first, emb_std=emb_std,
+                        emb_norm=args.emb_norm, pe_scale=args.pe_scale,
+                        qk_norm=args.qk_norm).to(args.device)
     criterion = nn.CrossEntropyLoss(ignore_index=PAD_ID)
-    opt = torch.optim.AdamW(model.parameters(), lr=3e-4)
+    emb = [model.src_embedding.weight, model.tgt_embedding.weight]
+    rest = [p for p in model.parameters() if all(p is not e for e in emb)]
+    opt = torch.optim.AdamW([{'params': rest}, {'params': emb, 'lr': 3e-4 * args.emb_lr_mult}], lr=3e-4)
     params = sum(p.numel() for p in model.parameters())
     tables = (model.src_embedding.weight.numel() + model.tgt_embedding.weight.numel()
               + sum(p.numel() for p in model.output_projection.parameters()))
