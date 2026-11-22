@@ -1,0 +1,4082 @@
+{
+ "inputs": {
+  "fasttext": {
+   "semantics": {
+    "nn_same_category": 0.947,
+    "chance": 0.103,
+    "words": 76,
+    "neighbours": {
+     "chien": [
+      "chat",
+      "cheval",
+      "éléphant"
+     ],
+     "rouge": [
+      "jaune",
+      "bleu",
+      "vert"
+     ],
+     "homme": [
+      "femme",
+      "garçon",
+      "enfant"
+     ],
+     "plage": [
+      "ville",
+      "voiture",
+      "rivière"
+     ],
+     "vélo": [
+      "moto",
+      "voiture",
+      "pied"
+     ],
+     "guitare": [
+      "piano",
+      "saxophone",
+      "violon"
+     ]
+    }
+   },
+   "homographs": {
+    "mean_balanced_acc": 0.504,
+    "words": {
+     "porte": {
+      "balanced_acc": 0.5,
+      "n": {
+       "door": 52,
+       "wears/carries": 385
+      }
+     },
+     "glace": {
+      "balanced_acc": 0.5,
+      "n": {
+       "ice": 78,
+       "ice cream": 34
+      }
+     },
+     "joue": {
+      "balanced_acc": 0.5,
+      "n": {
+       "cheek": 11,
+       "plays": 798
+      }
+     },
+     "marche": {
+      "balanced_acc": 0.5,
+      "n": {
+       "step": 15,
+       "walks": 578
+      }
+     },
+     "été": {
+      "balanced_acc": 0.5,
+      "n": {
+       "been": 14,
+       "summer": 22
+      }
+     },
+     "tire": {
+      "balanced_acc": 0.5,
+      "n": {
+       "pulls": 55,
+       "shoots": 13
+      }
+     },
+     "tour": {
+      "balanced_acc": 0.525,
+      "n": {
+       "tower": 10,
+       "turn": 10
+      }
+     },
+     "court": {
+      "balanced_acc": 0.5,
+      "n": {
+       "runs": 406,
+       "short": 6
+      }
+     }
+    }
+   },
+   "self_similarity": {
+    "self_sim": 0.995,
+    "baseline": 0.218,
+    "adjusted": 0.778,
+    "words": 756
+   }
+  },
+  "bpemb": {
+   "semantics": {
+    "nn_same_category": 0.711,
+    "chance": 0.103,
+    "words": 76,
+    "neighbours": {
+     "chien": [
+      "chat",
+      "chèvre",
+      "chameau"
+     ],
+     "rouge": [
+      "bleu",
+      "vert",
+      "jaune"
+     ],
+     "homme": [
+      "femme",
+      "enfant",
+      "fille"
+     ],
+     "plage": [
+      "visage",
+      "pied",
+      "bateau"
+     ],
+     "vélo": [
+      "veste",
+      "moto",
+      "camion"
+     ],
+     "guitare": [
+      "batterie",
+      "piano",
+      "violon"
+     ]
+    }
+   },
+   "homographs": {
+    "mean_balanced_acc": 0.562,
+    "words": {
+     "porte": {
+      "balanced_acc": 0.505,
+      "n": {
+       "door": 53,
+       "wears/carries": 395
+      }
+     },
+     "glace": {
+      "balanced_acc": 0.5,
+      "n": {
+       "ice": 78,
+       "ice cream": 34
+      }
+     },
+     "joue": {
+      "balanced_acc": 0.5,
+      "n": {
+       "cheek": 11,
+       "plays": 798
+      }
+     },
+     "marche": {
+      "balanced_acc": 0.5,
+      "n": {
+       "step": 15,
+       "walks": 578
+      }
+     },
+     "été": {
+      "balanced_acc": 0.932,
+      "n": {
+       "been": 14,
+       "summer": 22
+      }
+     },
+     "tire": {
+      "balanced_acc": 0.5,
+      "n": {
+       "pulls": 56,
+       "shoots": 13
+      }
+     },
+     "tour": {
+      "balanced_acc": 0.5,
+      "n": {
+       "tower": 10,
+       "turn": 10
+      }
+     },
+     "court": {
+      "balanced_acc": 0.5,
+      "n": {
+       "runs": 406,
+       "short": 6
+      }
+     }
+    }
+   },
+   "self_similarity": {
+    "self_sim": 0.983,
+    "baseline": 0.036,
+    "adjusted": 0.947,
+    "words": 770
+   }
+  },
+  "camembert-static": {
+   "semantics": {
+    "nn_same_category": 0.961,
+    "chance": 0.103,
+    "words": 76,
+    "neighbours": {
+     "chien": [
+      "cheval",
+      "chat",
+      "oiseau"
+     ],
+     "rouge": [
+      "jaune",
+      "bleu",
+      "blanc"
+     ],
+     "homme": [
+      "femme",
+      "garçon",
+      "fille"
+     ],
+     "plage": [
+      "rivière",
+      "forêt",
+      "batterie"
+     ],
+     "vélo": [
+      "moto",
+      "voiture",
+      "cheval"
+     ],
+     "guitare": [
+      "piano",
+      "violon",
+      "saxophone"
+     ]
+    }
+   },
+   "homographs": {
+    "mean_balanced_acc": 0.566,
+    "words": {
+     "porte": {
+      "balanced_acc": 0.505,
+      "n": {
+       "door": 53,
+       "wears/carries": 395
+      }
+     },
+     "glace": {
+      "balanced_acc": 0.5,
+      "n": {
+       "ice": 78,
+       "ice cream": 34
+      }
+     },
+     "joue": {
+      "balanced_acc": 0.5,
+      "n": {
+       "cheek": 11,
+       "plays": 798
+      }
+     },
+     "marche": {
+      "balanced_acc": 0.5,
+      "n": {
+       "step": 15,
+       "walks": 578
+      }
+     },
+     "été": {
+      "balanced_acc": 0.932,
+      "n": {
+       "been": 14,
+       "summer": 22
+      }
+     },
+     "tire": {
+      "balanced_acc": 0.5,
+      "n": {
+       "pulls": 56,
+       "shoots": 13
+      }
+     },
+     "tour": {
+      "balanced_acc": 0.525,
+      "n": {
+       "tower": 10,
+       "turn": 10
+      }
+     },
+     "court": {
+      "balanced_acc": 0.5,
+      "n": {
+       "runs": 406,
+       "short": 6
+      }
+     }
+    }
+   },
+   "self_similarity": {
+    "self_sim": 0.978,
+    "baseline": 0.039,
+    "adjusted": 0.938,
+    "words": 770
+   }
+  },
+  "camembert": {
+   "semantics": {
+    "nn_same_category": 0.947,
+    "chance": 0.103,
+    "words": 76,
+    "neighbours": {
+     "chien": [
+      "chat",
+      "oiseau",
+      "mouton"
+     ],
+     "rouge": [
+      "jaune",
+      "orange",
+      "violet"
+     ],
+     "homme": [
+      "femme",
+      "personne",
+      "dame"
+     ],
+     "plage": [
+      "bateau",
+      "rivière",
+      "route"
+     ],
+     "vélo": [
+      "moto",
+      "cheval",
+      "bus"
+     ],
+     "guitare": [
+      "piano",
+      "violon",
+      "batterie"
+     ]
+    }
+   },
+   "homographs": {
+    "mean_balanced_acc": 0.939,
+    "words": {
+     "porte": {
+      "balanced_acc": 0.982,
+      "n": {
+       "door": 53,
+       "wears/carries": 395
+      }
+     },
+     "glace": {
+      "balanced_acc": 0.926,
+      "n": {
+       "ice": 78,
+       "ice cream": 34
+      }
+     },
+     "joue": {
+      "balanced_acc": 1.0,
+      "n": {
+       "cheek": 11,
+       "plays": 798
+      }
+     },
+     "marche": {
+      "balanced_acc": 0.917,
+      "n": {
+       "step": 15,
+       "walks": 578
+      }
+     },
+     "été": {
+      "balanced_acc": 1.0,
+      "n": {
+       "been": 14,
+       "summer": 22
+      }
+     },
+     "tire": {
+      "balanced_acc": 0.795,
+      "n": {
+       "pulls": 56,
+       "shoots": 13
+      }
+     },
+     "tour": {
+      "balanced_acc": 0.95,
+      "n": {
+       "tower": 10,
+       "turn": 10
+      }
+     },
+     "court": {
+      "balanced_acc": 0.896,
+      "n": {
+       "runs": 406,
+       "short": 6
+      }
+     }
+    }
+   },
+   "self_similarity": {
+    "self_sim": 0.825,
+    "baseline": 0.318,
+    "adjusted": 0.507,
+    "words": 770
+   }
+  },
+  "ours-table": [
+   {
+    "semantics": {
+     "nn_same_category": 0.605,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "robe",
+       "champ",
+       "route"
+      ],
+      "rouge": [
+       "bleu",
+       "orange",
+       "vert"
+      ],
+      "homme": [
+       "personne",
+       "garçon",
+       "montagne"
+      ],
+      "plage": [
+       "oiseau",
+       "batterie",
+       "bébé"
+      ],
+      "vélo": [
+       "moto",
+       "casque",
+       "rouge"
+      ],
+      "guitare": [
+       "rue",
+       "batterie",
+       "route"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.566,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.505,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.5,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.5,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.5,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.5,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.525,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.5,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.955,
+     "baseline": 0.017,
+     "adjusted": 0.938,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.566,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "manteau",
+       "voiture",
+       "camion"
+      ],
+      "rouge": [
+       "vert",
+       "blanc",
+       "jaune"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "personne"
+      ],
+      "plage": [
+       "bébé",
+       "vache",
+       "champ"
+      ],
+      "vélo": [
+       "moto",
+       "champ",
+       "adolescent"
+      ],
+      "guitare": [
+       "cheval",
+       "moto",
+       "batterie"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.566,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.505,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.5,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.5,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.5,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.5,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.525,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.5,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.955,
+     "baseline": 0.014,
+     "adjusted": 0.942,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.724,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "jupe",
+       "veste"
+      ],
+      "rouge": [
+       "bleu",
+       "jaune",
+       "violet"
+      ],
+      "homme": [
+       "femme",
+       "chemise",
+       "garçon"
+      ],
+      "plage": [
+       "rue",
+       "parc",
+       "batterie"
+      ],
+      "vélo": [
+       "moto",
+       "rouge",
+       "tête"
+      ],
+      "guitare": [
+       "saxophone",
+       "gris",
+       "homme"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.566,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.505,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.5,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.5,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.5,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.5,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.525,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.5,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.955,
+     "baseline": 0.014,
+     "adjusted": 0.941,
+     "words": 770
+    }
+   }
+  ]
+ },
+ "memory": {
+  "fasttext-L0": [
+   {
+    "semantics": {
+     "nn_same_category": 0.974,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "bébé",
+       "voiture"
+      ],
+      "rouge": [
+       "jaune",
+       "vert",
+       "bleu"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "enfant"
+      ],
+      "plage": [
+       "bateau",
+       "rue",
+       "lac"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "voiture"
+      ],
+      "guitare": [
+       "violon",
+       "piano",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.585,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.703,
+       "n": {
+        "door": 52,
+        "wears/carries": 385
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.465,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.729,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.65,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.474,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.622,
+       "n": {
+        "pulls": 55,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.45,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.521,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.933,
+     "baseline": 0.108,
+     "adjusted": 0.824,
+     "words": 756
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.961,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "éléphant",
+       "mouton"
+      ],
+      "rouge": [
+       "jaune",
+       "bleu",
+       "vert"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "enfant"
+      ],
+      "plage": [
+       "lac",
+       "rivière",
+       "bateau"
+      ],
+      "vélo": [
+       "moto",
+       "voiture",
+       "cheval"
+      ],
+      "guitare": [
+       "violon",
+       "piano",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.585,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.703,
+       "n": {
+        "door": 52,
+        "wears/carries": 385
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.465,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.729,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.65,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.474,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.622,
+       "n": {
+        "pulls": 55,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.45,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.521,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.933,
+     "baseline": 0.109,
+     "adjusted": 0.824,
+     "words": 756
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.961,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "cheval",
+       "oiseau"
+      ],
+      "rouge": [
+       "jaune",
+       "bleu",
+       "violet"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "enfant"
+      ],
+      "plage": [
+       "lac",
+       "parc",
+       "rivière"
+      ],
+      "vélo": [
+       "moto",
+       "casque",
+       "voiture"
+      ],
+      "guitare": [
+       "piano",
+       "violon",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.585,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.703,
+       "n": {
+        "door": 52,
+        "wears/carries": 385
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.465,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.729,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.65,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.474,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.622,
+       "n": {
+        "pulls": 55,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.45,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.521,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.933,
+     "baseline": 0.103,
+     "adjusted": 0.83,
+     "words": 756
+    }
+   }
+  ],
+  "fasttext-L2": [
+   {
+    "semantics": {
+     "nn_same_category": 0.961,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "enfant",
+       "bébé",
+       "chat"
+      ],
+      "rouge": [
+       "vert",
+       "jaune",
+       "bleu"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "enfant"
+      ],
+      "plage": [
+       "lac",
+       "rue",
+       "route"
+      ],
+      "vélo": [
+       "moto",
+       "casque",
+       "cheval"
+      ],
+      "guitare": [
+       "piano",
+       "violon",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.66,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.817,
+       "n": {
+        "door": 52,
+        "wears/carries": 385
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.564,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.838,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.696,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.662,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.594,
+       "n": {
+        "pulls": 55,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.45,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.64,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.76,
+     "baseline": 0.06,
+     "adjusted": 0.7,
+     "words": 756
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 1.0,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "oiseau",
+       "enfant"
+      ],
+      "rouge": [
+       "violet",
+       "bleu",
+       "jaune"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "enfant"
+      ],
+      "plage": [
+       "lac",
+       "rivière",
+       "rue"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "voiture"
+      ],
+      "guitare": [
+       "piano",
+       "violon",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.673,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.795,
+       "n": {
+        "door": 52,
+        "wears/carries": 385
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.659,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.838,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.659,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.721,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.54,
+       "n": {
+        "pulls": 55,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.5,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.558,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.764,
+     "baseline": 0.059,
+     "adjusted": 0.704,
+     "words": 756
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.961,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "enfant",
+       "garçon"
+      ],
+      "rouge": [
+       "jaune",
+       "violet",
+       "noir"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "personne"
+      ],
+      "plage": [
+       "bus",
+       "lac",
+       "parc"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "pied"
+      ],
+      "guitare": [
+       "piano",
+       "violon",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.637,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.788,
+       "n": {
+        "door": 52,
+        "wears/carries": 385
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.524,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.823,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.619,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.614,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.54,
+       "n": {
+        "pulls": 55,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.55,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.642,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.751,
+     "baseline": 0.062,
+     "adjusted": 0.689,
+     "words": 756
+    }
+   }
+  ],
+  "bpemb-L0": [
+   {
+    "semantics": {
+     "nn_same_category": 0.684,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "chameau",
+       "chèvre"
+      ],
+      "rouge": [
+       "bleu",
+       "noir",
+       "vert"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "fille"
+      ],
+      "plage": [
+       "visage",
+       "pantalon",
+       "manteau"
+      ],
+      "vélo": [
+       "veste",
+       "moto",
+       "manteau"
+      ],
+      "guitare": [
+       "batterie",
+       "piano",
+       "trompette"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.652,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.719,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.502,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.72,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.612,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.579,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.5,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.685,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.893,
+     "baseline": 0.148,
+     "adjusted": 0.745,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.763,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "chameau",
+       "chèvre"
+      ],
+      "rouge": [
+       "bleu",
+       "blanc",
+       "noir"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "personne"
+      ],
+      "plage": [
+       "visage",
+       "tambour",
+       "pantalon"
+      ],
+      "vélo": [
+       "moto",
+       "veste",
+       "camion"
+      ],
+      "guitare": [
+       "piano",
+       "batterie",
+       "violon"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.655,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.719,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.502,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.744,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.612,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.579,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.5,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.685,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.895,
+     "baseline": 0.149,
+     "adjusted": 0.746,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.711,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "chèvre",
+       "pantalon"
+      ],
+      "rouge": [
+       "bleu",
+       "vert",
+       "rose"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "fille"
+      ],
+      "plage": [
+       "visage",
+       "bateau",
+       "gris"
+      ],
+      "vélo": [
+       "moto",
+       "veste",
+       "pantalon"
+      ],
+      "guitare": [
+       "piano",
+       "batterie",
+       "trompette"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.655,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.719,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.502,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.744,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.612,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.579,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.5,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.685,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.896,
+     "baseline": 0.144,
+     "adjusted": 0.752,
+     "words": 770
+    }
+   }
+  ],
+  "bpemb-L2": [
+   {
+    "semantics": {
+     "nn_same_category": 0.737,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "bébé",
+       "oiseau"
+      ],
+      "rouge": [
+       "bleu",
+       "vert",
+       "blanc"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "fille"
+      ],
+      "plage": [
+       "visage",
+       "forêt",
+       "bateau"
+      ],
+      "vélo": [
+       "moto",
+       "veste",
+       "chameau"
+      ],
+      "guitare": [
+       "piano",
+       "batterie",
+       "trompette"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.685,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.774,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.612,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.778,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.662,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.437,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.6,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.649,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.711,
+     "baseline": 0.079,
+     "adjusted": 0.633,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.75,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "oiseau",
+       "enfant"
+      ],
+      "rouge": [
+       "bleu",
+       "blanc",
+       "noir"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "personne"
+      ],
+      "plage": [
+       "visage",
+       "forêt",
+       "lac"
+      ],
+      "vélo": [
+       "moto",
+       "veste",
+       "jupe"
+      ],
+      "guitare": [
+       "piano",
+       "batterie",
+       "trompette"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.667,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.78,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.546,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.809,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.607,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.543,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.45,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.635,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.71,
+     "baseline": 0.074,
+     "adjusted": 0.637,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.789,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "oiseau",
+       "enfant"
+      ],
+      "rouge": [
+       "bleu",
+       "blanc",
+       "noir"
+      ],
+      "homme": [
+       "femme",
+       "personne",
+       "fille"
+      ],
+      "plage": [
+       "visage",
+       "avion",
+       "lac"
+      ],
+      "vélo": [
+       "moto",
+       "veste",
+       "taureau"
+      ],
+      "guitare": [
+       "piano",
+       "batterie",
+       "trompette"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.626,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.776,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.574,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.768,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.615,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.514,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.2,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.622,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.712,
+     "baseline": 0.073,
+     "adjusted": 0.639,
+     "words": 770
+    }
+   }
+  ],
+  "camembert-static-L0": [
+   {
+    "semantics": {
+     "nn_same_category": 0.947,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "oiseau",
+       "bébé"
+      ],
+      "rouge": [
+       "jaune",
+       "bleu",
+       "blanc"
+      ],
+      "homme": [
+       "femme",
+       "personne",
+       "garçon"
+      ],
+      "plage": [
+       "rivière",
+       "parc",
+       "lac"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "casque"
+      ],
+      "guitare": [
+       "violon",
+       "piano",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.644,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.715,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.41,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.675,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.632,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.597,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.55,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.642,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.92,
+     "baseline": 0.107,
+     "adjusted": 0.813,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.961,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "femme",
+       "oiseau"
+      ],
+      "rouge": [
+       "jaune",
+       "noir",
+       "bleu"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "enfant"
+      ],
+      "plage": [
+       "lac",
+       "parc",
+       "montagne"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "voiture"
+      ],
+      "guitare": [
+       "piano",
+       "violon",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.647,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.715,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.425,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.675,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.632,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.597,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.55,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.642,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.919,
+     "baseline": 0.108,
+     "adjusted": 0.811,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.947,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "enfant",
+       "chat",
+       "voiture"
+      ],
+      "rouge": [
+       "violet",
+       "jaune",
+       "bleu"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "dame"
+      ],
+      "plage": [
+       "rivière",
+       "parc",
+       "forêt"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "voiture"
+      ],
+      "guitare": [
+       "piano",
+       "violon",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.639,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.715,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.425,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.675,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.632,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.597,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.5,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.642,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.919,
+     "baseline": 0.103,
+     "adjusted": 0.816,
+     "words": 770
+    }
+   }
+  ],
+  "camembert-static-L2": [
+   {
+    "semantics": {
+     "nn_same_category": 0.947,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "oiseau",
+       "dame",
+       "chat"
+      ],
+      "rouge": [
+       "bleu",
+       "violet",
+       "rose"
+      ],
+      "homme": [
+       "garçon",
+       "femme",
+       "dame"
+      ],
+      "plage": [
+       "parc",
+       "lac",
+       "rue"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "guitare"
+      ],
+      "guitare": [
+       "saxophone",
+       "violon",
+       "piano"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.708,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.8,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.661,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.836,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.656,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.57,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.5,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.653,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.745,
+     "baseline": 0.064,
+     "adjusted": 0.682,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.947,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "oiseau",
+       "enfant",
+       "garçon"
+      ],
+      "rouge": [
+       "bleu",
+       "jaune",
+       "noir"
+      ],
+      "homme": [
+       "garçon",
+       "femme",
+       "personne"
+      ],
+      "plage": [
+       "rivière",
+       "parc",
+       "route"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "casque"
+      ],
+      "guitare": [
+       "violon",
+       "piano",
+       "trompette"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.694,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.787,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.58,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.821,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.617,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.523,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.6,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.656,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.75,
+     "baseline": 0.068,
+     "adjusted": 0.682,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.908,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "fille",
+       "enfant",
+       "chat"
+      ],
+      "rouge": [
+       "jaune",
+       "bleu",
+       "blanc"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "personne"
+      ],
+      "plage": [
+       "parc",
+       "lac",
+       "rivière"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "bus"
+      ],
+      "guitare": [
+       "piano",
+       "violon",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.683,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.776,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.618,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.771,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.615,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.52,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.55,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.669,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.742,
+     "baseline": 0.068,
+     "adjusted": 0.674,
+     "words": 770
+    }
+   }
+  ],
+  "camembert-L0": [
+   {
+    "semantics": {
+     "nn_same_category": 0.947,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "dame",
+       "fille"
+      ],
+      "rouge": [
+       "vert",
+       "jaune",
+       "orange"
+      ],
+      "homme": [
+       "dame",
+       "femme",
+       "personne"
+      ],
+      "plage": [
+       "rivière",
+       "bateau",
+       "montagne"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "route"
+      ],
+      "guitare": [
+       "piano",
+       "violon",
+       "batterie"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.953,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.981,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.913,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 1.0,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.917,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 1.0,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.908,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.95,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.811,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.715,
+     "baseline": 0.105,
+     "adjusted": 0.61,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.934,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "oiseau",
+       "homme"
+      ],
+      "rouge": [
+       "jaune",
+       "rose",
+       "bleu"
+      ],
+      "homme": [
+       "femme",
+       "dame",
+       "personne"
+      ],
+      "plage": [
+       "rue",
+       "route",
+       "bateau"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "casque"
+      ],
+      "guitare": [
+       "piano",
+       "violon",
+       "batterie"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.957,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.981,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.932,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 1.0,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.917,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 1.0,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.92,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.95,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.811,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.719,
+     "baseline": 0.102,
+     "adjusted": 0.617,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.934,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "oiseau",
+       "mouton"
+      ],
+      "rouge": [
+       "rose",
+       "jaune",
+       "orange"
+      ],
+      "homme": [
+       "femme",
+       "personne",
+       "dame"
+      ],
+      "plage": [
+       "rivière",
+       "lac",
+       "parc"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "route"
+      ],
+      "guitare": [
+       "violon",
+       "piano",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.953,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.981,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.9,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 1.0,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.917,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 1.0,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.872,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 1.0,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.812,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.719,
+     "baseline": 0.105,
+     "adjusted": 0.614,
+     "words": 770
+    }
+   }
+  ],
+  "camembert-L2": [
+   {
+    "semantics": {
+     "nn_same_category": 0.947,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "oiseau",
+       "chat",
+       "fille"
+      ],
+      "rouge": [
+       "jaune",
+       "violet",
+       "bleu"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "dame"
+      ],
+      "plage": [
+       "rue",
+       "lac",
+       "parc"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "route"
+      ],
+      "guitare": [
+       "batterie",
+       "piano",
+       "violon"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.944,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.98,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.906,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.999,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.918,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 1.0,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.804,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 1.0,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.903,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.673,
+     "baseline": 0.057,
+     "adjusted": 0.616,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.921,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "oiseau",
+       "garçon"
+      ],
+      "rouge": [
+       "violet",
+       "orange",
+       "jaune"
+      ],
+      "homme": [
+       "femme",
+       "personne",
+       "enfant"
+      ],
+      "plage": [
+       "champ",
+       "route",
+       "parc"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "vert"
+      ],
+      "guitare": [
+       "violon",
+       "piano",
+       "batterie"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.935,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.98,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.894,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.999,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.918,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 1.0,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.804,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.95,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.897,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.679,
+     "baseline": 0.072,
+     "adjusted": 0.608,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.947,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "chat",
+       "fille",
+       "enfant"
+      ],
+      "rouge": [
+       "jaune",
+       "rose",
+       "bleu"
+      ],
+      "homme": [
+       "personne",
+       "dame",
+       "femme"
+      ],
+      "plage": [
+       "route",
+       "rue",
+       "montagne"
+      ],
+      "vélo": [
+       "moto",
+       "cheval",
+       "montagne"
+      ],
+      "guitare": [
+       "piano",
+       "violon",
+       "batterie"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.942,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.98,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.9,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.999,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.919,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 1.0,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.843,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.95,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.899,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.682,
+     "baseline": 0.06,
+     "adjusted": 0.622,
+     "words": 770
+    }
+   }
+  ],
+  "bpe-L0": [
+   {
+    "semantics": {
+     "nn_same_category": 0.711,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "moto",
+       "voiture",
+       "cheval"
+      ],
+      "rouge": [
+       "bleu",
+       "noir",
+       "rose"
+      ],
+      "homme": [
+       "femme",
+       "fille",
+       "personne"
+      ],
+      "plage": [
+       "lac",
+       "saxophone",
+       "forêt"
+      ],
+      "vélo": [
+       "moto",
+       "bus",
+       "jupe"
+      ],
+      "guitare": [
+       "batterie",
+       "taureau",
+       "saxophone"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.659,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.719,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.483,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.773,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.623,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.585,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.5,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.59,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.91,
+     "baseline": 0.178,
+     "adjusted": 0.732,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.697,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "enfant",
+       "quatre",
+       "pantalon"
+      ],
+      "rouge": [
+       "jaune",
+       "vert",
+       "rose"
+      ],
+      "homme": [
+       "personne",
+       "garçon",
+       "femme"
+      ],
+      "plage": [
+       "chameau",
+       "lac",
+       "fille"
+      ],
+      "vélo": [
+       "moto",
+       "casque",
+       "cheval"
+      ],
+      "guitare": [
+       "violon",
+       "gris",
+       "tambour"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.656,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.719,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.483,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.751,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.623,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.585,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.5,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.59,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.91,
+     "baseline": 0.183,
+     "adjusted": 0.727,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.632,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "enfant",
+       "camion",
+       "chameau"
+      ],
+      "rouge": [
+       "jaune",
+       "violet",
+       "noir"
+      ],
+      "homme": [
+       "enfant",
+       "personne",
+       "garçon"
+      ],
+      "plage": [
+       "parc",
+       "route",
+       "rue"
+      ],
+      "vélo": [
+       "moto",
+       "camion",
+       "taureau"
+      ],
+      "guitare": [
+       "batterie",
+       "violon",
+       "piano"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.664,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.719,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.483,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.773,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.658,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.585,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.5,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.59,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.909,
+     "baseline": 0.173,
+     "adjusted": 0.735,
+     "words": 770
+    }
+   }
+  ],
+  "small-emb": [
+   {
+    "semantics": {
+     "nn_same_category": 0.842,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "oiseau",
+       "garçon",
+       "enfant"
+      ],
+      "rouge": [
+       "bleu",
+       "violet",
+       "vert"
+      ],
+      "homme": [
+       "personne",
+       "garçon",
+       "fille"
+      ],
+      "plage": [
+       "batterie",
+       "lac",
+       "piano"
+      ],
+      "vélo": [
+       "moto",
+       "casque",
+       "cheval"
+      ],
+      "guitare": [
+       "rue",
+       "tambour",
+       "batterie"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.687,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.768,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.509,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.773,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.645,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.579,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.6,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.64,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.752,
+     "baseline": 0.072,
+     "adjusted": 0.68,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.816,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "fille",
+       "adolescent",
+       "oiseau"
+      ],
+      "rouge": [
+       "vert",
+       "violet",
+       "jaune"
+      ],
+      "homme": [
+       "femme",
+       "garçon",
+       "personne"
+      ],
+      "plage": [
+       "parc",
+       "route",
+       "chameau"
+      ],
+      "vélo": [
+       "moto",
+       "montagne",
+       "cheval"
+      ],
+      "guitare": [
+       "batterie",
+       "violon",
+       "cheval"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.669,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.759,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.571,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.784,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.649,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.588,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.4,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.661,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.756,
+     "baseline": 0.065,
+     "adjusted": 0.69,
+     "words": 770
+    }
+   },
+   {
+    "semantics": {
+     "nn_same_category": 0.829,
+     "chance": 0.103,
+     "words": 76,
+     "neighbours": {
+      "chien": [
+       "enfant",
+       "femme",
+       "homme"
+      ],
+      "rouge": [
+       "bleu",
+       "jaune",
+       "violet"
+      ],
+      "homme": [
+       "garçon",
+       "fille",
+       "femme"
+      ],
+      "plage": [
+       "rivière",
+       "parc",
+       "batterie"
+      ],
+      "vélo": [
+       "moto",
+       "rue",
+       "cheval"
+      ],
+      "guitare": [
+       "saxophone",
+       "violon",
+       "plage"
+      ]
+     }
+    },
+    "homographs": {
+     "mean_balanced_acc": 0.669,
+     "words": {
+      "porte": {
+       "balanced_acc": 0.759,
+       "n": {
+        "door": 53,
+        "wears/carries": 395
+       }
+      },
+      "glace": {
+       "balanced_acc": 0.534,
+       "n": {
+        "ice": 78,
+        "ice cream": 34
+       }
+      },
+      "joue": {
+       "balanced_acc": 0.783,
+       "n": {
+        "cheek": 11,
+        "plays": 798
+       }
+      },
+      "marche": {
+       "balanced_acc": 0.611,
+       "n": {
+        "step": 15,
+        "walks": 578
+       }
+      },
+      "été": {
+       "balanced_acc": 0.932,
+       "n": {
+        "been": 14,
+        "summer": 22
+       }
+      },
+      "tire": {
+       "balanced_acc": 0.561,
+       "n": {
+        "pulls": 56,
+        "shoots": 13
+       }
+      },
+      "tour": {
+       "balanced_acc": 0.5,
+       "n": {
+        "tower": 10,
+        "turn": 10
+       }
+      },
+      "court": {
+       "balanced_acc": 0.649,
+       "n": {
+        "runs": 406,
+        "short": 6
+       }
+      }
+     }
+    },
+    "self_similarity": {
+     "self_sim": 0.758,
+     "baseline": 0.07,
+     "adjusted": 0.687,
+     "words": 770
+    }
+   }
+  ]
+ },
+ "bleu": {
+  "fasttext-L0": {
+   "test_greedy": [
+    44.12,
+    44.66,
+    45.2
+   ],
+   "mean": 44.66,
+   "min": 44.12,
+   "max": 45.2,
+   "val_greedy_mean": 43.24,
+   "val_loss_epoch3": 2.789,
+   "trainable_params": 1597648
+  },
+  "fasttext-L2": {
+   "test_greedy": [
+    46.51,
+    47.68,
+    45.73
+   ],
+   "mean": 46.64,
+   "min": 45.73,
+   "max": 47.68,
+   "val_greedy_mean": 45.44,
+   "val_loss_epoch3": 2.763,
+   "trainable_params": 1994192
+  },
+  "bpemb-L0": {
+   "test_greedy": [
+    41.04,
+    40.82,
+    40.22
+   ],
+   "mean": 40.69,
+   "min": 40.22,
+   "max": 41.04,
+   "val_greedy_mean": 39.22,
+   "val_loss_epoch3": 2.933,
+   "trainable_params": 1597648
+  },
+  "bpemb-L2": {
+   "test_greedy": [
+    43.29,
+    43.25,
+    43.31
+   ],
+   "mean": 43.28,
+   "min": 43.25,
+   "max": 43.31,
+   "val_greedy_mean": 42.07,
+   "val_loss_epoch3": 2.863,
+   "trainable_params": 1994192
+  },
+  "camembert-static-L0": {
+   "test_greedy": [
+    45.71,
+    44.99,
+    45.46
+   ],
+   "mean": 45.39,
+   "min": 44.99,
+   "max": 45.71,
+   "val_greedy_mean": 43.44,
+   "val_loss_epoch3": 2.668,
+   "trainable_params": 1659424
+  },
+  "camembert-static-L2": {
+   "test_greedy": [
+    47.33,
+    47.58,
+    47.58
+   ],
+   "mean": 47.5,
+   "min": 47.33,
+   "max": 47.58,
+   "val_greedy_mean": 45.48,
+   "val_loss_epoch3": 2.645,
+   "trainable_params": 2055968
+  },
+  "camembert-L0": {
+   "test_greedy": [
+    49.02,
+    48.75,
+    48.35
+   ],
+   "mean": 48.71,
+   "min": 48.35,
+   "max": 49.02,
+   "val_greedy_mean": 47.54,
+   "val_loss_epoch3": 2.562,
+   "trainable_params": 1659424
+  },
+  "camembert-L2": {
+   "test_greedy": [
+    49.69,
+    50.46,
+    49.85
+   ],
+   "mean": 50.0,
+   "min": 49.69,
+   "max": 50.46,
+   "val_greedy_mean": 48.65,
+   "val_loss_epoch3": 2.573,
+   "trainable_params": 2055968
+  },
+  "bpe-L0": {
+   "test_greedy": [
+    43.74,
+    45.02,
+    44.31
+   ],
+   "mean": 44.36,
+   "min": 43.74,
+   "max": 45.02,
+   "val_greedy_mean": 42.96,
+   "val_loss_epoch3": 2.889,
+   "trainable_params": 2069152
+  },
+  "small-emb": {
+   "test_greedy": [
+    46.55,
+    45.51,
+    46.1
+   ],
+   "mean": 46.05,
+   "min": 45.51,
+   "max": 46.55,
+   "val_greedy_mean": 44.35,
+   "val_loss_epoch3": 2.818,
+   "trainable_params": 2465696
+  }
+ }
+}
