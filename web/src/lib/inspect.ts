@@ -56,19 +56,43 @@ export function topK(v: number[], k: number, skip = -1): number[] {
   return v.map((x, j) => [x, j] as const).filter(([, j]) => j !== skip).sort((a, b) => b[0] - a[0]).slice(0, k).map(([, j]) => j)
 }
 
-/** Model-wide reference numbers over the 40 example sentences, from scripts/encoder_stats.py. */
-export const STATS = {
-  sentences: 40,
-  // what goes INTO each encoder layer: layer 1 gets embedding×√128 + position, layer 2 gets a LayerNorm output
-  inputLen: [125.6, 11.4],
-  scoreStd: [71.1, 1.1], // spread of the raw attention scores Q·Kᵀ/√32
-  sharpShare: [0.94, 0.01], // head rows with one weight > 0.9 (trained)
-  sharpShareInit: [0.87, 0.0], // same, at random initialisation (before any training)
-  l2Parked: 0.15, // layer-2: mean share of attention on <bos> / final punctuation / <eos>
-  cosMedian: 0.03, // cosine between different tokens after the encoder
-  cosP90: 0.19,
-  cosP99: 0.35,
+/** The two models the demo can run. Same architecture and tokenizers; only the embedding table's starting size differs. */
+export type ModelId = 'original' | 'fixed'
+export const MODELS: Record<ModelId, { label: string; dir: string; blurb: string }> = {
+  original: { label: 'Original (BLEU 28)', dir: 'model/', blurb: 'embedding table starts at std 1 (PyTorch default)' },
+  fixed: { label: 'Fixed init (BLEU 46)', dir: 'model-fixed/', blurb: 'embedding table starts at std 1/√128 (as in the original paper\'s code)' },
 }
+
+export interface Stats {
+  sentences: number
+  /** what goes INTO each encoder layer: layer 1 gets embedding×√128 + position, layer 2 gets a LayerNorm output */
+  inputLen: number[]
+  /** spread (std) of the raw attention scores Q·Kᵀ/√32 */
+  scoreStd: number[]
+  /** head rows with one weight > 0.9 (trained) */
+  sharpShare: number[]
+  /** same, at random initialisation (before any training) */
+  sharpShareInit: number[]
+  /** layer 2: mean share of attention on <bos> / final punctuation / <eos> */
+  l2Parked: number
+  /** cosine between different tokens after the encoder */
+  cosMedian: number
+  cosP90: number
+  cosP99: number
+}
+
+/** Model-wide reference numbers over the 40 example sentences, from scripts/encoder_stats.py [--fixed]. */
+export const STATS_BY_MODEL: Record<ModelId, Stats> = {
+  original: {
+    sentences: 40, inputLen: [125.6, 11.4], scoreStd: [71.1, 1.1], sharpShare: [0.94, 0.01], sharpShareInit: [0.87, 0.0],
+    l2Parked: 0.15, cosMedian: 0.03, cosP90: 0.19, cosP99: 0.35,
+  },
+  fixed: {
+    sentences: 40, inputLen: [13.3, 11.3], scoreStd: [1.3, 2.2], sharpShare: [0.0, 0.01], sharpShareInit: [0.0, 0.0],
+    l2Parked: 0.10, cosMedian: 0.06, cosP90: 0.36, cosP99: 0.58,
+  },
+}
+export const STATS = STATS_BY_MODEL.original
 
 export const softmax = (v: number[]) => {
   const m = Math.max(...v)
@@ -102,7 +126,7 @@ export interface Takeaways {
   nearest: { j: number; path: number[]; rank: Rank } | null
 }
 
-export function takeaways(src: EncodedSource, i: number): Takeaways {
+export function takeaways(src: EncodedSource, i: number, stats: Stats = STATS): Takeaways {
   const st = journey(src, i)
   const last = st.at(-1)!
   const cos = last.cosStart ?? 1
@@ -119,7 +143,7 @@ export function takeaways(src: EncodedSource, i: number): Takeaways {
   const j = topK(others, 1)[0]
   const nearest = j === undefined || !isFinite(others[j]) ? null : {
     j, path: st.map((s) => s.cosAll[j]),
-    rank: (others[j] >= STATS.cosP99 ? 'very high (top 1%)' : others[j] >= STATS.cosP90 ? 'notable (top 10%)' : 'unremarkable') as Rank,
+    rank: (others[j] >= stats.cosP99 ? 'very high (top 1%)' : others[j] >= stats.cosP90 ? 'notable (top 10%)' : 'unremarkable') as Rank,
   }
   return {
     identity: { cos, verdict },

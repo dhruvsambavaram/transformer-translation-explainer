@@ -1,25 +1,34 @@
 <script lang="ts">
   // "Follow one French word through the encoder", told as four stops:
   // start (lookup) → layer 1 (one word per head, and why) → layer 2 (blends the sentence) → result (who it resembles now).
-  // Every claim is calibrated against model-wide numbers (STATS, from scripts/encoder_stats.py).
+  // Every claim is calibrated against model-wide numbers (STATS_BY_MODEL, from scripts/encoder_stats.py).
+  // Stops 2 and 3 tell a different story per model: the original model's layer 1 is one-hot because its
+  // input is ≈126 long; the fixed-init model's input is the right size, so it shows the cure instead.
   import Heatmap from './Heatmap.svelte'
   import VectorGrid from './VectorGrid.svelte'
   import { diverging } from './colors'
-  import { STATS, attnRows, isParking, journey, softmax, takeaways, topK } from './inspect'
+  import { STATS_BY_MODEL, attnRows, isParking, journey, softmax, takeaways, topK, type ModelId } from './inspect'
   import type { EncodedSource } from './translator'
 
-  interface Props { src: EncodedSource; index: number; auto?: boolean; onpick: (i: number) => void; onclose: () => void }
-  let { src, index, auto = false, onpick, onclose }: Props = $props()
+  interface Props {
+    src: EncodedSource; index: number; model?: ModelId; auto?: boolean
+    onpick: (i: number) => void; onclose: () => void; onswitch?: (m: ModelId) => void
+  }
+  let { src, index, model = 'original', auto = false, onpick, onclose, onswitch }: Props = $props()
+  const STATS = $derived(STATS_BY_MODEL[model])
+  const ORIG = STATS_BY_MODEL.original
+  const fixed = $derived(model === 'fixed')
 
   const stages = $derived(journey(src, index))
-  const tk = $derived(takeaways(src, index))
+  const tk = $derived(takeaways(src, index, STATS))
   const tok = $derived(src.labels[index])
   const word = $derived(tok.replace(/^_/, ''))
   const L = $derived(src.labels)
   const layers = $derived(src.attn.map((_, l) => attnRows(src, l, index)))
   const pct = (v: number) => (v * 100).toFixed(0) + '%'
-  const COS_SCALE = 0.4 // other-token cosines rarely exceed this (p99 = 0.35)
-  const SHRINK = STATS.scoreStd[1] / STATS.scoreStd[0] // layer-2 score spread ÷ layer-1 score spread
+  const COS_SCALE = $derived(Math.ceil(STATS.cosP99 * 10 + 0.5) / 10) // other-token cosines rarely exceed this (p99)
+  // softmax demo factor. Original: shrink layer-1 scores to layer-2 size. Fixed: blow them up to the original model's size.
+  const SHRINK = $derived(fixed ? ORIG.scoreStd[0] / STATS.scoreStd[0] : STATS.scoreStd[1] / STATS.scoreStd[0])
 
   // softmax demo: one layer-1 head's real scores, as-is vs shrunk to layer-2 size
   let demoHead = $state(0)
@@ -36,7 +45,8 @@
   })
 
   // calibration bar for the result stop
-  const X0 = -0.1, X1 = 0.5
+  const X0 = -0.1
+  const X1 = $derived(Math.max(0.5, Math.ceil(STATS.cosP99 * 10 + 1) / 10))
   const xpos = (v: number) => `${((Math.min(X1, Math.max(X0, v)) - X0) / (X1 - X0)) * 100}%`
 
   function onkey(e: KeyboardEvent) {
@@ -87,19 +97,33 @@
           <button class="pick" class:on={p.head === demoHead} onclick={() => (demoHead = p.head)}>head {p.head + 1} → <span class="mono">{L[p.target]}</span> <small>{pct(p.weight)}</small></button>
         {/each}
       </div>
-      <p><b>Why so all-or-nothing?</b> Its input vectors are ≈{STATS.inputLen[0].toFixed(0)} long, about 11× longer than layer 2's, so the attention scores are huge,
-        and softmax over huge scores just picks the biggest. It did this <b>before any training</b> too ({pct(STATS.sharpShareInit[0])} of rows at random init):
-        a side effect of the input scale, <i>not</i> something it learned.</p>
+      {#if fixed}
+        <p><b>Its input is the right size.</b> Vectors going in are ≈{STATS.inputLen[0].toFixed(0)} long, close to layer 2's ≈{STATS.inputLen[1].toFixed(0)},
+          because this model's embedding table starts small (std 1/√128). The scores stay small (spread ≈ {STATS.scoreStd[0].toFixed(1)}),
+          so softmax blends: {pct(STATS.sharpShare[0])} of rows put more than 90% on one word.
+          The original model's input is ≈{ORIG.inputLen[0].toFixed(0)} long, and {pct(ORIG.sharpShare[0])} of its rows do.</p>
+        {#if onswitch}<button class="switch" onclick={() => onswitch('original')}>Switch to the original model to see the bug →</button>{/if}
+      {:else}
+        <p><b>Why so all-or-nothing?</b> Its input vectors are ≈{STATS.inputLen[0].toFixed(0)} long, about {(STATS.inputLen[0] / STATS.inputLen[1]).toFixed(0)}× longer than layer 2's, so the attention scores are huge,
+          and softmax over huge scores just picks the biggest. It did this <b>before any training</b> too ({pct(STATS.sharpShareInit[0])} of rows at random init):
+          a side effect of the input scale, <i>not</i> something it learned.</p>
+        {#if onswitch}<button class="switch" onclick={() => onswitch('fixed')}>See the fix: a smaller starting table →</button>{/if}
+      {/if}
       <div class="demo">
         <div class="demo-head">Head {demoHead + 1}'s real scores for <span class="mono">{tok}</span>:</div>
         <div class="demo-cols">
           <div>
-            <div class="demo-title">As they are (spread ≈ {STATS.scoreStd[0].toFixed(0)})</div>
-            {#each demo.keys as j}{@render bar(L[j], demo.real[j])}{/each}
+            <div class="demo-title">As they are (spread ≈ {STATS.scoreStd[0].toFixed(fixed ? 1 : 0)})</div>
+            {#each demo.keys as j}{@render bar(L[j], demo.real[j], fixed ? 'soft' : '')}{/each}
           </div>
           <div>
-            <div class="demo-title">Shrunk to layer-2 size (÷{(1 / SHRINK).toFixed(0)})</div>
-            {#each demo.keys as j}{@render bar(L[j], demo.shrunk[j], 'soft')}{/each}
+            {#if fixed}
+              <div class="demo-title">Blown up to the original model's size (×{SHRINK.toFixed(0)})</div>
+              {#each demo.keys as j}{@render bar(L[j], demo.shrunk[j])}{/each}
+            {:else}
+              <div class="demo-title">Shrunk to layer-2 size (÷{(1 / SHRINK).toFixed(0)})</div>
+              {#each demo.keys as j}{@render bar(L[j], demo.shrunk[j], 'soft')}{/each}
+            {/if}
           </div>
         </div>
         <div class="demo-note">Same ranking, very different softmax: big scores → one winner, small scores → a blend.</div>
@@ -110,8 +134,13 @@
     <article class="stop">
       <span class="step">Encoder layer 2</span>
       <h4>Blends the whole sentence</h4>
-      <p>Same code as layer 1, but its input has been through a LayerNorm (length ≈{STATS.inputLen[1].toFixed(0)}), so the scores are small and attention spreads out.
-        <b>This is where <span class="mono">{tok}</span> picks up context.</b> Average of its 4 heads:</p>
+      {#if fixed}
+        <p>A second round of mixing. Its input has been through a LayerNorm (length ≈{STATS.inputLen[1].toFixed(0)}), about the same size as layer 1's,
+          so here both layers get to blend. <b><span class="mono">{tok}</span> keeps picking up context.</b> Average of its 4 heads:</p>
+      {:else}
+        <p>Same code as layer 1, but its input has been through a LayerNorm (length ≈{STATS.inputLen[1].toFixed(0)}), so the scores are small and attention spreads out.
+          <b>This is where <span class="mono">{tok}</span> picks up context.</b> Average of its 4 heads:</p>
+      {/if}
       {#each l2bars.top as t}{@render bar(L[t.j], t.w, 'soft')}{/each}
       {@render bar('<bos> . <eos>', l2bars.parked, 'parked')}
       <p class="small">The last bar is a "nothing useful here" slot (about {pct(STATS.l2Parked)} on average), so don't read meaning into it.</p>
@@ -166,7 +195,7 @@
     <Heatmap matrix={stages.map((s) => s.cosAll)} rowLabels={stages.map((s) => s.name)} colLabels={L}
              activeCol={index} isMasked={(_, c) => c === index}
              color={(v) => diverging(v / COS_SCALE)} format={(v) => v.toFixed(2)} valueName="cosine" maxCell={24} />
-    <p class="small">Reference numbers come from {STATS.sentences} example sentences: <span class="mono">python scripts/encoder_stats.py</span>.</p>
+    <p class="small">Reference numbers come from {STATS.sentences} example sentences: <span class="mono">python scripts/encoder_stats.py{fixed ? ' --fixed' : ''}</span>.</p>
   </details>
 </section>
 
@@ -199,6 +228,7 @@
   .pick.on { border-color: var(--violet); background: #f1eefd; }
   .pick small { color: var(--text-secondary); }
 
+  .switch { font-size: 12px; border: 1px solid var(--violet); color: var(--violet); background: #f1eefd; border-radius: 7px; padding: 3px 8px; margin: 2px 0 4px; }
   .demo { border: 1px dashed var(--muted-mark); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
   .demo-head { font-size: 12px; color: var(--text-primary); font-weight: 600; margin-bottom: 4px; }
   .demo-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

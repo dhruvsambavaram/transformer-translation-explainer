@@ -1,8 +1,10 @@
 """Greedy vs. beam search (width 3) on the 1,000-sentence Multi30k test set, scored with SacreBLEU.
 
-    python scripts/evaluate.py
-Writes results/metrics.json and results/test_translations.tsv.
+    python scripts/evaluate.py                       # the shipped model -> results/
+    python scripts/evaluate.py --checkpoint runs/small-emb-s42/model.pth --tokenizers runs/small-emb-s42 --out results/fixed
+Writes <out>/metrics.json and <out>/test_translations.tsv.
 """
+import argparse
 import json
 import sys
 import time
@@ -26,9 +28,14 @@ def run(decoder, model, loader, tgt_tok):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--checkpoint', default='checkpoints/transformer_best.pth')
+    ap.add_argument('--tokenizers', default='tokenizers')
+    ap.add_argument('--out', default='results')
+    args = ap.parse_args()
     torch.set_num_threads(max(1, torch.get_num_threads()))
-    fr_tok, en_tok = load_tokenizers()
-    model = load_model()
+    fr_tok, en_tok = load_tokenizers(args.tokenizers)
+    model = load_model(args.checkpoint)
     loader = make_loader('test_2016_flickr', fr_tok, en_tok, batch_size=64)
     sources = [s for b in loader for s in b['src_text']]
     refs = [r for b in loader for r in b['tgt_text']]
@@ -43,9 +50,10 @@ def main():
         'greedy': {'beam_width': 1, 'bleu': round(g.score, 2), 'detail': str(g), 'seconds': round(t_greedy, 2)},
         'beam': {'beam_width': 3, 'bleu': round(b.score, 2), 'detail': str(b), 'seconds': round(t_beam, 2)},
     }
-    Path('results').mkdir(exist_ok=True)
-    Path('results/metrics.json').write_text(json.dumps(metrics, indent=2) + '\n')
-    with open('results/test_translations.tsv', 'w') as f:
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'metrics.json').write_text(json.dumps(metrics, indent=2) + '\n')
+    with open(out / 'test_translations.tsv', 'w') as f:
         f.write('french\treference\tgreedy\tbeam3\n')
         for row in zip(sources, refs, greedy, beam):
             f.write('\t'.join(x.replace('\t', ' ') for x in row) + '\n')

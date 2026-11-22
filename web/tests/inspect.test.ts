@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import * as ort from 'onnxruntime-web/wasm'
 import { Translator } from '../src/lib/translator'
-import { attnRows, cosine, firstContentWord, journey, softmax, takeaways } from '../src/lib/inspect'
+import { STATS_BY_MODEL, attnRows, cosine, firstContentWord, journey, softmax, takeaways } from '../src/lib/inspect'
 
 ort.env.wasm.numThreads = 1
 const dir = fileURLToPath(new URL('../public/model/', import.meta.url))
@@ -32,4 +32,13 @@ assert.equal(tk.nearest!.rank, 'notable (top 10%)')
 close(tk.identity.cos, 0.59)
 assert.equal(src.labels[firstContentWord(src.labels)], '_chien') // auto-opened after Try
 assert.ok(Math.abs(softmax([1, 2, 3]).reduce((a, b) => a + b, 0) - 1) < 1e-9)
+
+// The fixed-init model: layer-1 input is the right size, so its heads blend instead of copying one token.
+const fx = await Translator.load(fileURLToPath(new URL('../public/model-fixed/', import.meta.url)))
+const fsrc = await fx.encode('Un chien noir court dans la neige.')
+const fst = journey(fsrc, 2)
+assert.ok(fst[0].norm < 20, `fixed-model input length ${fst[0].norm}`)
+const ftk = takeaways(fsrc, 2, STATS_BY_MODEL.fixed)
+assert.ok(!ftk.l1.sharp && ftk.l1.picks.every((p) => p.weight < 0.9), 'fixed-model layer 1 should not be one-hot')
+console.log('fixed model: input length', fst[0].norm.toFixed(1), '· layer-1 max weights', ftk.l1.picks.map((p) => p.weight.toFixed(2)).join(' '))
 console.log('token inspector matches PyTorch')

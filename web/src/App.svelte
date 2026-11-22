@@ -15,7 +15,7 @@
   import LossChart from './lib/LossChart.svelte'
   import TokenInspector from './lib/TokenInspector.svelte'
   import Blueprint from './lib/Blueprint.svelte'
-  import { firstContentWord } from './lib/inspect'
+  import { MODELS, firstContentWord, type ModelId } from './lib/inspect'
 
   ort.env.wasm.numThreads = 1
   const BASE = import.meta.env.BASE_URL
@@ -45,6 +45,10 @@
 
   let tr = $state<Translator | null>(null)
   let loadError = $state('')
+  // which trained model is running; the fixed one is only downloaded when picked
+  let model = $state<ModelId>(new URLSearchParams(location.search).get('model') === 'fixed' ? 'fixed' : 'original')
+  let loadingModel = $state(false)
+  const loaded = new Map<ModelId, { tr: Translator; examples: Example[]; metrics: Metrics }>()
   let examples = $state<Example[]>([])
   let metrics = $state<Metrics | null>(null)
 
@@ -105,16 +109,69 @@
   const englishIds = $derived(mode === 'beam' ? beams[0].ids : prefix)
   const englishText = $derived(tr ? tr.en.decode(englishIds) : '')
 
+  async function loadModel(id: ModelId) {
+    let m = loaded.get(id)
+    if (!m) {
+      const dir = `${BASE}${MODELS[id].dir}`
+      const [t, ex, me] = await Promise.all([
+        Translator.load(dir),
+        fetch(`${dir}examples.json`).then((r) => r.json()),
+        fetch(`${dir}metrics.json`).then((r) => r.json()),
+      ])
+      m = { tr: t, examples: ex, metrics: me }
+      loaded.set(id, m)
+    }
+    return m
+  }
+
+  function resetRun() {
+    src = null
+    sel = null
+    autoPin = false
+    history = []
+    view = -1
+    prefix = []
+    prefixLogp = 0
+    beams = [{ ids: [], logp: 0 }]
+    encStage = -1
+    decStage = -1
+    phase = 'idle'
+  }
+
+  /** Switch models. If a sentence was running, re-run it on the new model so the two can be compared. */
+  async function switchModel(id: ModelId, rerun = phase !== 'idle') {
+    if (id === model || busy || loadingModel) return
+    const prev = model
+    model = id
+    loadingModel = true
+    loadError = ''
+    try {
+      const m = await loadModel(id)
+      tr = m.tr
+      examples = m.examples
+      metrics = m.metrics
+      const url = new URL(location.href)
+      if (id === 'fixed') url.searchParams.set('model', 'fixed')
+      else url.searchParams.delete('model')
+      window.history.replaceState(null, '', url)
+    } catch (e) {
+      model = prev
+      loadError = String(e)
+      return
+    } finally {
+      loadingModel = false
+    }
+    resetRun()
+    caption = `Switched to the ${MODELS[id].label} model (${MODELS[id].blurb}).`
+    if (rerun) await tryIt()
+  }
+
   onMount(async () => {
     try {
-      const [t, ex, m] = await Promise.all([
-        Translator.load(`${BASE}model/`),
-        fetch(`${BASE}model/examples.json`).then((r) => r.json()),
-        fetch(`${BASE}model/metrics.json`).then((r) => r.json()),
-      ])
-      tr = t
-      examples = ex
-      metrics = m
+      const m = await loadModel(model)
+      tr = m.tr
+      examples = m.examples
+      metrics = m.metrics
     } catch (e) {
       loadError = String(e)
     }
@@ -301,9 +358,13 @@
       <option value="-1">Examples ▾</option>
       {#each examples.slice(0, 20) as ex, i}<option value={i}>{ex.fr}</option>{/each}
     </select>
-    <button class="primary big" onclick={tryIt} disabled={!tr || busy}>{phase === 'idle' ? 'Try ▶' : 'Try again ↺'}</button>
+    <button class="primary big" onclick={tryIt} disabled={!tr || busy || loadingModel}>{phase === 'idle' ? 'Try ▶' : 'Try again ↺'}</button>
+    <select class="model" aria-label="Model" title="Which trained model runs. Same architecture; only the embedding table's starting size differs."
+            value={model} onchange={(e) => switchModel((e.currentTarget as HTMLSelectElement).value as ModelId)} disabled={busy || loadingModel}>
+      {#each Object.entries(MODELS) as [id, m]}<option value={id}>{m.label}</option>{/each}
+    </select>
   </div>
-  {#if loadError}<p class="error">Could not load the model: {loadError}</p>{:else if !tr}<p class="loading">Loading the 10 MB model into your browser…</p>{/if}
+  {#if loadError}<p class="error">Could not load the model: {loadError}</p>{:else if !tr || loadingModel}<p class="loading">Loading the 10 MB {MODELS[model].label} model into your browser…</p>{/if}
 </header>
 
 <div class="caption" aria-live="polite"><span class="dot" class:pulsing={busy}></span>{caption}</div>
@@ -317,7 +378,7 @@
         {#if src}<button class="bp-link" onclick={() => (showBlueprint = !showBlueprint)}>{showBlueprint ? 'Hide blueprint' : 'ⓘ How it\'s built'}</button>{/if}
       </div>
       {#if !src || showBlueprint}
-        <Blueprint params={metrics?.training.trainable_parameters ?? null} onclose={src ? () => (showBlueprint = false) : undefined} />
+        <Blueprint params={metrics?.training.trainable_parameters ?? null} {model} onclose={src ? () => (showBlueprint = false) : undefined} />
       {/if}
       {#if src}
         {@const n = src.ids.length}
@@ -416,7 +477,8 @@
   </div>
 
   {#if src && pinned !== null}
-    <TokenInspector {src} index={pinned} auto={autoPin} onpick={inspect} onclose={() => { sel = null; autoPin = false }} />
+    <TokenInspector {src} index={pinned} {model} auto={autoPin} onpick={inspect} onclose={() => { sel = null; autoPin = false }}
+                    onswitch={(m) => switchModel(m, true)} />
   {/if}
 
   <!-- ───────────── GENERATE CONTROLS ───────────── -->
@@ -568,7 +630,7 @@
   <!-- ───────────── ABOUT ───────────── -->
   {#if metrics}
     <details class="about">
-      <summary>About this model: results & training</summary>
+      <summary>About this model ({MODELS[model].label}): results & training</summary>
       <div class="two">
         <div>
           <table class="beams">

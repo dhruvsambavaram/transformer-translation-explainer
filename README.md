@@ -96,6 +96,11 @@ pip install -r requirements.txt
 python scripts/evaluate.py          # downloads Multi30k to ./data on first run
 python scripts/export_web.py        # regenerates web/public/model/
 
+# the "Fixed init" model in the demo's model menu (embedding table starts at std 1/√128; ~7 min on CPU)
+python scripts/train.py --name small-emb-s42 --emb-std paper --seed 42
+python scripts/evaluate.py --checkpoint runs/small-emb-s42/model.pth --tokenizers runs/small-emb-s42 --out results/fixed
+python scripts/export_web.py --fixed  # regenerates web/public/model-fixed/
+
 cd web
 npm install
 npm test                            # TS tokenizer == SentencePiece; browser decoding == PyTorch

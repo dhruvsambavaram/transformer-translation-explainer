@@ -1,10 +1,12 @@
 <script lang="ts">
   // "How it's built": the encoder as a blueprint, so readers know both layers are the same machine
   // before they see them behave differently.
-  import { STATS } from './inspect'
+  import { STATS_BY_MODEL, type ModelId } from './inspect'
 
-  interface Props { params?: number | null; onclose?: () => void }
-  let { params = null, onclose }: Props = $props()
+  interface Props { params?: number | null; model?: ModelId; onclose?: () => void }
+  let { params = null, model = 'original', onclose }: Props = $props()
+  const STATS = $derived(STATS_BY_MODEL[model])
+  const ORIG = STATS_BY_MODEL.original
 </script>
 
 <div class="bp">
@@ -38,8 +40,14 @@
   <div class="notes">
     <p><b>Same code, separate weights.</b> Layer 1 and layer 2 are two copies of the same block. Nothing in the design tells them to behave differently;
       whatever they do comes from training, or from what they're fed.</p>
-    <p><b>The one built-in difference is their input.</b> Layer 1 gets the embedding lookup (vectors ≈{STATS.inputLen[0].toFixed(0)} long in this model),
-      while layer 2 gets a LayerNorm output (≈{STATS.inputLen[1].toFixed(0)} long). Watch what that does to attention: run a sentence and open the <b>🔍 token inspector</b>.</p>
+    {#if model === 'fixed'}
+      <p><b>The one built-in difference is their input.</b> Layer 1 gets the embedding lookup, layer 2 a LayerNorm output. In this model they're about the same size
+        (≈{STATS.inputLen[0].toFixed(0)} vs ≈{STATS.inputLen[1].toFixed(0)} long), because the embedding table starts small (std 1/√128).
+        The original model starts it at std 1, so its layer 1 gets vectors ≈{ORIG.inputLen[0].toFixed(0)} long. Switch models in the top bar to compare.</p>
+    {:else}
+      <p><b>The one built-in difference is their input.</b> Layer 1 gets the embedding lookup (vectors ≈{STATS.inputLen[0].toFixed(0)} long in this model),
+        while layer 2 gets a LayerNorm output (≈{STATS.inputLen[1].toFixed(0)} long). Watch what that does to attention: run a sentence and open the <b>🔍 token inspector</b>.</p>
+    {/if}
     <p class="muted">The decoder below uses the same blocks, plus a <b>cross-attention</b> step that reads the encoder's memory: that's where translation happens.</p>
   </div>
 </div>

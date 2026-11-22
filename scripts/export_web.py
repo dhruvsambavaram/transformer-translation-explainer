@@ -1,9 +1,13 @@
 """Export the trained model + tokenizers for the in-browser explainer.
 
-    python scripts/export_web.py
-Writes web/public/model/{encoder.onnx, decoder.onnx, fr_vocab.json, en_vocab.json, examples.json}
+    python scripts/export_web.py                     # the shipped model -> web/public/model/
+    python scripts/export_web.py --fixed             # the small-init model -> web/public/model-fixed/
+Writes <out>/{encoder.onnx, decoder.onnx, fr_vocab.json, en_vocab.json, examples.json, metrics.json}
 and checks that ONNX Runtime reproduces the PyTorch outputs.
+The fixed model needs `python scripts/evaluate.py --checkpoint runs/small-emb-s42/model.pth
+--tokenizers runs/small-emb-s42 --out results/fixed` first.
 """
+import argparse
 import csv
 import json
 import sys
@@ -19,7 +23,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from transformer_mt.data import load_tokenizers  # noqa: E402
 from transformer_mt.model import BOS_ID, EOS_ID, load_model  # noqa: E402
 
-OUT = Path('web/public/model')
+FIXED_RUN = Path('runs/small-emb-s42')
+
+
+def training_block(result):
+    """runs/*/result.json -> the results/training_history.json format the web app reads."""
+    h = result['history']
+    best = min(h, key=lambda e: e['val_loss'])
+    return {'device': result['config']['device'], 'epochs': len(h), 'training_minutes': result['train_minutes'],
+            'trainable_parameters': result['params'], 'best_epoch': best['epoch'],
+            'best_val_loss': best['val_loss'], 'best_val_perplexity': round(float(np.exp(best['val_loss'])), 2),
+            'train_loss': [e['train_loss'] for e in h], 'val_loss': [e['val_loss'] for e in h]}
 
 
 class Encoder(nn.Module):
@@ -85,9 +99,16 @@ def vocab_json(tok_path):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--fixed', action='store_true', help='export the small-init model (runs/small-emb-s42)')
+    args = ap.parse_args()
+    if args.fixed:
+        OUT, ckpt, toks, res = Path('web/public/model-fixed'), FIXED_RUN / 'model.pth', FIXED_RUN, Path('results/fixed')
+    else:
+        OUT, ckpt, toks, res = Path('web/public/model'), 'checkpoints/transformer_best.pth', Path('tokenizers'), Path('results')
     OUT.mkdir(parents=True, exist_ok=True)
-    model = load_model()
-    fr_tok, en_tok = load_tokenizers()
+    model = load_model(ckpt)
+    fr_tok, en_tok = load_tokenizers(str(toks))
     src = torch.tensor([[BOS_ID] + fr_tok.encode('Un chien court dans la neige.') + [EOS_ID]])
     tgt = torch.tensor([[BOS_ID] + en_tok.encode('A dog runs')])
 
@@ -124,20 +145,24 @@ def main():
     assert np.allclose(lp_o, ref[0].numpy(), atol=1e-3), 'decoder mismatch'
     print('ONNX parity OK')
 
-    (OUT / 'fr_vocab.json').write_text(json.dumps(vocab_json('tokenizers/fr.model'), ensure_ascii=False))
-    (OUT / 'en_vocab.json').write_text(json.dumps(vocab_json('tokenizers/en.model'), ensure_ascii=False))
+    (OUT / 'fr_vocab.json').write_text(json.dumps(vocab_json(toks / 'fr.model'), ensure_ascii=False))
+    (OUT / 'en_vocab.json').write_text(json.dumps(vocab_json(toks / 'en.model'), ensure_ascii=False))
 
     # Example sentences (first 40 test pairs) + tokenization ground truth for the JS tokenizer test
-    with open('results/test_translations.tsv') as f:
+    with open(res / 'test_translations.tsv') as f:
         rows = list(csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE))
     examples = [{'fr': r['french'], 'en': r['reference'], 'greedy': r['greedy'], 'beam': r['beam3'],
                  'fr_ids': fr_tok.encode(r['french'])} for r in rows]
     (OUT / 'examples.json').write_text(json.dumps(examples[:40], ensure_ascii=False))
-    Path('web/tests').mkdir(parents=True, exist_ok=True)
-    Path('web/tests/tokenizer_cases.json').write_text(json.dumps(
-        [{'text': r['fr'], 'ids': r['fr_ids']} for r in examples], ensure_ascii=False))
-    metrics = json.loads(Path('results/metrics.json').read_text())
-    metrics['training'] = json.loads(Path('results/training_history.json').read_text())
+    if not args.fixed:
+        Path('web/tests').mkdir(parents=True, exist_ok=True)
+        Path('web/tests/tokenizer_cases.json').write_text(json.dumps(
+            [{'text': r['fr'], 'ids': r['fr_ids']} for r in examples], ensure_ascii=False))
+        training = json.loads(Path('results/training_history.json').read_text())
+    else:
+        training = training_block(json.loads((FIXED_RUN / 'result.json').read_text()))
+    metrics = json.loads((res / 'metrics.json').read_text())
+    metrics['training'] = training
     (OUT / 'metrics.json').write_text(json.dumps(metrics, indent=2))
     for p in sorted(OUT.iterdir()):
         print(f'{p.name:20s} {p.stat().st_size / 1e6:6.2f} MB')
