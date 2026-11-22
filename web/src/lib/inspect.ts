@@ -55,3 +55,58 @@ export function attnRows(src: EncodedSource, l: number, i: number): Matrix {
 export function topK(v: number[], k: number, skip = -1): number[] {
   return v.map((x, j) => [x, j] as const).filter(([, j]) => j !== skip).sort((a, b) => b[0] - a[0]).slice(0, k).map(([, j]) => j)
 }
+
+/** Model-wide reference numbers over the 40 example sentences, from scripts/encoder_stats.py. */
+export const STATS = {
+  l1SharpShare: 0.94, // layer-1 head rows with one weight > 0.9
+  l2MedianMax: 0.21, // layer-2: median of the largest weight in a head row
+  l2Parked: 0.15, // layer-2: mean share of attention on <bos> / final punctuation / <eos>
+  cosMedian: 0.03, // cosine between different tokens after the encoder
+  cosP90: 0.19,
+  cosP99: 0.35,
+  sentences: 40,
+}
+
+/** <bos>, <eos> and final punctuation: places attention goes when nothing else is useful. */
+export const isParking = (labels: string[], j: number) =>
+  j === 0 || j === labels.length - 1 || (j === labels.length - 2 && /^_?[.!?]$/.test(labels[j]))
+
+export type Rank = 'unremarkable' | 'notable (top 10%)' | 'very high (top 1%)'
+export interface HeadPick { head: number; target: number; weight: number }
+export interface Takeaways {
+  /** how much of the starting vector survives: cosine with the embedding after the last layer */
+  identity: { cos: number; verdict: 'barely changed' | 'itself, plus context' | 'heavily rewritten' }
+  /** layer 1: is every head locked onto one token? */
+  l1: { sharp: boolean; picks: HeadPick[] }
+  /** layer 2: top non-parking tokens and how much went to parking spots */
+  l2: { top: { j: number; w: number }[]; parked: number; self: number }
+  /** closest other token after the encoder, with its path across stages and a rarity verdict */
+  nearest: { j: number; path: number[]; rank: Rank } | null
+}
+
+export function takeaways(src: EncodedSource, i: number): Takeaways {
+  const st = journey(src, i)
+  const last = st.at(-1)!
+  const cos = last.cosStart ?? 1
+  const verdict: Takeaways['identity']['verdict'] = cos > 0.85 ? 'barely changed' : cos > 0.5 ? 'itself, plus context' : 'heavily rewritten'
+
+  const l1rows = attnRows(src, 0, i).slice(1)
+  const picks = l1rows.map((r, head) => { const target = r.indexOf(Math.max(...r)); return { head, target, weight: r[target] } })
+
+  const l2 = attnRows(src, src.attn.length - 1, i)[0]
+  const parked = l2.reduce((s, w, j) => s + (isParking(src.labels, j) ? w : 0), 0)
+  const top = topK(l2.map((w, j) => (isParking(src.labels, j) ? -1 : w)), 2, i).map((j) => ({ j, w: l2[j] }))
+
+  const others = last.cosAll.map((v, j) => (j === i || isParking(src.labels, j) || src.ids[j] === src.ids[i] ? -Infinity : v))
+  const j = topK(others, 1)[0]
+  const nearest = j === undefined || !isFinite(others[j]) ? null : {
+    j, path: st.map((s) => s.cosAll[j]),
+    rank: (others[j] >= STATS.cosP99 ? 'very high (top 1%)' : others[j] >= STATS.cosP90 ? 'notable (top 10%)' : 'unremarkable') as Rank,
+  }
+  return {
+    identity: { cos, verdict },
+    l1: { sharp: picks.every((p) => p.weight > 0.9), picks },
+    l2: { top, parked, self: l2[i] },
+    nearest,
+  }
+}

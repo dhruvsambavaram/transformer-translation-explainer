@@ -135,7 +135,7 @@
       if (animate) await sleep(520)
     }
     encStage = 99
-    caption = `Encoded ${src.ids.length} French tokens in ${src.ms.toFixed(0)} ms. Now press Generate to write the first English word.`
+    caption = `Encoded ${src.ids.length} French tokens in ${src.ms.toFixed(0)} ms. Click any French word on the left to follow it through the encoder, or press Generate to write the first English word.`
     phase = 'ready'
   }
 
@@ -248,8 +248,9 @@
     setTimeout(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30)
   }
   function inspect(i: number) {
+    const first = pinned === null
     sel = { lane: 'enc', kind: 'inspect', layer: 0, tok: i }
-    setTimeout(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30)
+    if (first) setTimeout(() => document.getElementById('inspector')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
   }
   const isSel = (lane: string, kind: string, layer = 0) => sel?.lane === lane && sel?.kind === kind && sel?.layer === layer
 
@@ -399,6 +400,10 @@
     </section>
   </div>
 
+  {#if src && pinned !== null}
+    <TokenInspector {src} index={pinned} onpick={inspect} onclose={() => (sel = null)} />
+  {/if}
+
   <!-- ───────────── GENERATE CONTROLS ───────────── -->
   {#if src}
     <section class="controls-card">
@@ -466,8 +471,8 @@
       <p class="hint">After you press <b>Try</b>, click any block on the canvas to open it here.</p>
     {:else if !sel}
       <p class="hint">💡 Click any block (Embedding, Self-attn, Cross-attn, Feed-fwd, Next word) to see the math inside it, or click a French token to follow it through the encoder.</p>
-    {:else if sel.kind === 'inspect' && sel.tok !== undefined}
-      <TokenInspector {src} index={sel.tok} onpick={inspect} />
+    {:else if sel.kind === 'inspect'}
+      <p class="hint">The token inspector is open just below the canvas. Click another French token to switch, or ✕ to close it.</p>
     {:else if sel.lane === 'enc' && sel.kind === 'tokens'}
       <h3>Tokenization</h3>
       <p class="note">A byte-pair-encoding tokenizer (SentencePiece, 4,000 pieces, learned from the training sentences) splits text into frequent chunks. <code>_</code> marks the start of a word.</p>

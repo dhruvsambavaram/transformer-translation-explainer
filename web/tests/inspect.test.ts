@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import * as ort from 'onnxruntime-web/wasm'
 import { Translator } from '../src/lib/translator'
-import { attnRows, cosine, journey } from '../src/lib/inspect'
+import { attnRows, cosine, journey, takeaways } from '../src/lib/inspect'
 
 ort.env.wasm.numThreads = 1
 const dir = fileURLToPath(new URL('../public/model/', import.meta.url))
@@ -23,6 +23,11 @@ const close = (a: number | null, b: number, tol = 0.01) => assert.ok(a !== null 
 close(st[0].norm, 118.0, 0.1); close(st[1].norm, 11.4, 0.1); close(st[2].norm, 12.9, 0.1)
 close(st[1].cosPrev, 0.91); close(st[2].cosPrev, 0.85); close(st[2].cosStart, 0.71)
 close(st[2].cosAll[3], 0.39) // _chien vs _noir after layer 2
-// layer-1 heads are positional: self, previous, next, three ahead
+// layer-1 heads each copy one token (which one varies by sentence; see scripts/encoder_stats.py)
 assert.deepEqual(attnRows(src, 0, i).slice(1).map((r) => r.indexOf(Math.max(...r))), [2, 1, 3, 5])
+const tk = takeaways(src, src.labels.indexOf('_court'))
+assert.ok(tk.l1.sharp)
+assert.equal(src.labels[tk.nearest!.j], '_chien')
+assert.equal(tk.nearest!.rank, 'notable (top 10%)')
+close(tk.identity.cos, 0.59)
 console.log('token inspector matches PyTorch')
