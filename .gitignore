@@ -13,3 +13,6 @@ web/dist/
 
 # AOTInductor packages (platform-specific, rebuild with deploy/export_aot.py)
 deploy/build/
+
+# experiment runs (checkpoints; summarised into results/experiments/)
+runs/

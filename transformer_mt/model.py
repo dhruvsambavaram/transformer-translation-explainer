@@ -72,8 +72,9 @@ class FeedForward(nn.Module):
 
 
 class EncoderLayer(nn.Module):
-    def __init__(self, d_model, num_heads, d_ff, dropout=0.1):
+    def __init__(self, d_model, num_heads, d_ff, dropout=0.1, norm_first=False):
         super().__init__()
+        self.norm_first = norm_first
         self.self_attn = MultiHeadAttention(d_model, num_heads)
         self.feed_forward = FeedForward(d_model, d_ff, dropout)
         self.norm1 = nn.LayerNorm(d_model)
@@ -81,6 +82,11 @@ class EncoderLayer(nn.Module):
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, x, mask):
+        if self.norm_first:  # pre-norm: attention and FFN see LayerNorm(x); the skip path stays un-normalised
+            h = self.norm1(x)
+            attn, w = self.self_attn(h, h, h, mask)
+            x = x + self.dropout(attn)
+            return x + self.dropout(self.feed_forward(self.norm2(x))), w
         attn, w = self.self_attn(x, x, x, mask)
         x = self.norm1(x + self.dropout(attn))  # post-norm: skip connection, then LayerNorm
         x = self.norm2(x + self.dropout(self.feed_forward(x)))
@@ -88,8 +94,9 @@ class EncoderLayer(nn.Module):
 
 
 class DecoderLayer(nn.Module):
-    def __init__(self, d_model, num_heads, d_ff, dropout=0.1):
+    def __init__(self, d_model, num_heads, d_ff, dropout=0.1, norm_first=False):
         super().__init__()
+        self.norm_first = norm_first
         self.self_attn = MultiHeadAttention(d_model, num_heads)
         self.cross_attn = MultiHeadAttention(d_model, num_heads)
         self.feed_forward = FeedForward(d_model, d_ff, dropout)
@@ -99,6 +106,13 @@ class DecoderLayer(nn.Module):
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, x, memory, src_mask, tgt_mask):
+        if self.norm_first:
+            h = self.norm1(x)
+            attn, self_w = self.self_attn(h, h, h, tgt_mask)
+            x = x + self.dropout(attn)
+            attn, cross_w = self.cross_attn(self.norm2(x), memory, memory, src_mask)
+            x = x + self.dropout(attn)
+            return x + self.dropout(self.feed_forward(self.norm3(x))), self_w, cross_w
         attn, self_w = self.self_attn(x, x, x, tgt_mask)
         x = self.norm1(x + self.dropout(attn))
         attn, cross_w = self.cross_attn(x, memory, memory, src_mask)
@@ -109,15 +123,26 @@ class DecoderLayer(nn.Module):
 
 class Transformer(nn.Module):
     def __init__(self, src_vocab_size=4000, tgt_vocab_size=4000, d_model=128, num_heads=4,
-                 num_encoder_layers=2, num_decoder_layers=2, d_ff=512, dropout=0.1, max_len=512):
+                 num_encoder_layers=2, num_decoder_layers=2, d_ff=512, dropout=0.1, max_len=512,
+                 norm_first=False, emb_std=None):
+        """norm_first: pre-LayerNorm blocks (default: post-norm, as trained).
+        emb_std: initial std of the embedding tables (default: PyTorch's 1.0; the original paper's recipe is d_model**-0.5)."""
         super().__init__()
+        self.norm_first = norm_first
         self.src_embedding = nn.Embedding(src_vocab_size, d_model, padding_idx=PAD_ID)
         self.tgt_embedding = nn.Embedding(tgt_vocab_size, d_model, padding_idx=PAD_ID)
         self.pos_encoding = PositionalEncoding(d_model, max_len)
         self.encoder_layers = nn.ModuleList(
-            [EncoderLayer(d_model, num_heads, d_ff, dropout) for _ in range(num_encoder_layers)])
+            [EncoderLayer(d_model, num_heads, d_ff, dropout, norm_first) for _ in range(num_encoder_layers)])
         self.decoder_layers = nn.ModuleList(
-            [DecoderLayer(d_model, num_heads, d_ff, dropout) for _ in range(num_decoder_layers)])
+            [DecoderLayer(d_model, num_heads, d_ff, dropout, norm_first) for _ in range(num_decoder_layers)])
+        if norm_first:  # pre-norm stacks need a final LayerNorm on each side
+            self.enc_norm, self.dec_norm = nn.LayerNorm(d_model), nn.LayerNorm(d_model)
+        if emb_std is not None:
+            for emb in (self.src_embedding, self.tgt_embedding):
+                nn.init.normal_(emb.weight, std=emb_std)
+                with torch.no_grad():
+                    emb.weight[PAD_ID].zero_()
         self.output_projection = nn.Linear(d_model, tgt_vocab_size)
         self.dropout = nn.Dropout(dropout)
         self.d_model = d_model
@@ -139,6 +164,8 @@ class Transformer(nn.Module):
         for layer in self.encoder_layers:
             x, w = layer(x, src_mask)
             attns.append(w)
+        if self.norm_first:
+            x = self.enc_norm(x)
         return (x, attns) if return_attn else x
 
     def decode(self, tgt, memory, src_mask, tgt_mask, return_attn=False):
@@ -148,6 +175,8 @@ class Transformer(nn.Module):
             x, sw, cw = layer(x, memory, src_mask, tgt_mask)
             self_attns.append(sw)
             cross_attns.append(cw)
+        if self.norm_first:
+            x = self.dec_norm(x)
         return (x, self_attns, cross_attns) if return_attn else x
 
     def forward(self, src, tgt):

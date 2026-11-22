@@ -1,0 +1,1234 @@
+[
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2465696,
+  "table_share": 0.625,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.4344,
+  "bleu_val_greedy": 27.05,
+  "bleu_test_greedy": 28.3,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.933,
+     0.012
+    ],
+    "entropy": [
+     0.048,
+     2.443
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.878,
+     0.0
+    ],
+    "entropy": [
+     0.094,
+     2.915
+    ]
+   }
+  },
+  "train_minutes": 6.32,
+  "name": "base-s42",
+  "seed": 42,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2465696,
+  "table_share": 0.625,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.4475,
+  "bleu_val_greedy": 26.09,
+  "bleu_test_greedy": 27.75,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.936,
+     0.01
+    ],
+    "entropy": [
+     0.048,
+     2.489
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.879,
+     0.0
+    ],
+    "entropy": [
+     0.094,
+     2.917
+    ]
+   }
+  },
+  "train_minutes": 6.47,
+  "name": "base-s43",
+  "seed": 43,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2465696,
+  "table_share": 0.625,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.4406,
+  "bleu_val_greedy": 26.38,
+  "bleu_test_greedy": 28.35,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.926,
+     0.011
+    ],
+    "entropy": [
+     0.054,
+     2.406
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.878,
+     0.0
+    ],
+    "entropy": [
+     0.093,
+     2.917
+    ]
+   }
+  },
+  "train_minutes": 6.49,
+  "name": "base-s44",
+  "seed": 44,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   1000,
+   1000
+  ],
+  "params": 1310696,
+  "table_share": 0.294,
+  "tokens_per_sentence_val": {
+   "fr": 20.78,
+   "en": 18.21
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.6074,
+  "bleu_val_greedy": 38.99,
+  "bleu_test_greedy": 40.63,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.015,
+     0.007
+    ],
+    "entropy": [
+     2.502,
+     2.208
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     3.101,
+     3.138
+    ]
+   }
+  },
+  "train_minutes": 6.68,
+  "name": "fix-v1000-s42",
+  "seed": 42,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   1000,
+   1000
+  ],
+  "params": 1310696,
+  "table_share": 0.294,
+  "tokens_per_sentence_val": {
+   "fr": 20.78,
+   "en": 18.21
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.5901,
+  "bleu_val_greedy": 39.47,
+  "bleu_test_greedy": 41.41,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.002,
+     0.004
+    ],
+    "entropy": [
+     2.526,
+     2.288
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     3.088,
+     3.138
+    ]
+   }
+  },
+  "train_minutes": 6.62,
+  "name": "fix-v1000-s43",
+  "seed": 43,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   2000,
+   2000
+  ],
+  "params": 1695696,
+  "table_share": 0.454,
+  "tokens_per_sentence_val": {
+   "fr": 17.96,
+   "en": 15.84
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.6636,
+  "bleu_val_greedy": 43.1,
+  "bleu_test_greedy": 44.55,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.014,
+     0.002
+    ],
+    "entropy": [
+     2.517,
+     2.071
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.967,
+     3.012
+    ]
+   }
+  },
+  "train_minutes": 6.51,
+  "name": "fix-v2000-s42",
+  "seed": 42,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   2000,
+   2000
+  ],
+  "params": 1695696,
+  "table_share": 0.454,
+  "tokens_per_sentence_val": {
+   "fr": 17.96,
+   "en": 15.84
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.6612,
+  "bleu_val_greedy": 42.91,
+  "bleu_test_greedy": 43.52,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.007,
+     0.002
+    ],
+    "entropy": [
+     2.431,
+     2.172
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.973,
+     3.01
+    ]
+   }
+  },
+  "train_minutes": 6.5,
+  "name": "fix-v2000-s43",
+  "seed": 43,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   500,
+   500
+  ],
+  "params": 1118196,
+  "table_share": 0.172,
+  "tokens_per_sentence_val": {
+   "fr": 25.33,
+   "en": 22.29
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.4971,
+  "bleu_val_greedy": 34.9,
+  "bleu_test_greedy": 36.74,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.003,
+     0.002
+    ],
+    "entropy": [
+     2.654,
+     2.341
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     3.26,
+     3.312
+    ]
+   }
+  },
+  "train_minutes": 7.14,
+  "name": "fix-v500-s42",
+  "seed": 42,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   500,
+   500
+  ],
+  "params": 1118196,
+  "table_share": 0.172,
+  "tokens_per_sentence_val": {
+   "fr": 25.33,
+   "en": 22.29
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.4931,
+  "bleu_val_greedy": 34.93,
+  "bleu_test_greedy": 35.78,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.003,
+     0.005
+    ],
+    "entropy": [
+     2.566,
+     2.339
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     3.27,
+     3.314
+    ]
+   }
+  },
+  "train_minutes": 6.89,
+  "name": "fix-v500-s43",
+  "seed": 43,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   8000,
+   8000
+  ],
+  "params": 4005696,
+  "table_share": 0.769,
+  "tokens_per_sentence_val": {
+   "fr": 15.57,
+   "en": 13.81
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.7369,
+  "bleu_val_greedy": 45.15,
+  "bleu_test_greedy": 46.07,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.009,
+     0.008
+    ],
+    "entropy": [
+     2.362,
+     2.049
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.824,
+     2.878
+    ]
+   }
+  },
+  "train_minutes": 7.02,
+  "name": "fix-v8000-s42",
+  "seed": 42,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   8000,
+   8000
+  ],
+  "params": 4005696,
+  "table_share": 0.769,
+  "tokens_per_sentence_val": {
+   "fr": 15.57,
+   "en": 13.81
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.7477,
+  "bleu_val_greedy": 44.98,
+  "bleu_test_greedy": 46.61,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.017,
+     0.002
+    ],
+    "entropy": [
+     2.338,
+     2.194
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.839,
+     2.879
+    ]
+   }
+  },
+  "train_minutes": 6.97,
+  "name": "fix-v8000-s43",
+  "seed": 43,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2466208,
+  "table_share": 0.624,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.8614,
+  "bleu_val_greedy": 17.56,
+  "bleu_test_greedy": 18.7,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.261,
+     0.252
+    ],
+    "entropy": [
+     1.56,
+     1.497
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.916,
+     2.913
+    ]
+   }
+  },
+  "train_minutes": 6.62,
+  "name": "pre-ln-s42",
+  "seed": 42,
+  "emb_std": null,
+  "norm_first": true,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2466208,
+  "table_share": 0.624,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.8452,
+  "bleu_val_greedy": 18.18,
+  "bleu_test_greedy": 20.07,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.405,
+     0.079
+    ],
+    "entropy": [
+     1.26,
+     2.032
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.915,
+     2.915
+    ]
+   }
+  },
+  "train_minutes": 6.68,
+  "name": "pre-ln-s43",
+  "seed": 43,
+  "emb_std": null,
+  "norm_first": true,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2466208,
+  "table_share": 0.624,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.7769,
+  "bleu_val_greedy": 19.32,
+  "bleu_test_greedy": 20.53,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.182,
+     0.097
+    ],
+    "entropy": [
+     1.732,
+     1.819
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.915,
+     2.916
+    ]
+   }
+  },
+  "train_minutes": 6.85,
+  "name": "pre-ln-s44",
+  "seed": 44,
+  "emb_std": null,
+  "norm_first": true,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2466208,
+  "table_share": 0.624,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.6949,
+  "bleu_val_greedy": 44.55,
+  "bleu_test_greedy": 45.88,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.003,
+     0.014
+    ],
+    "entropy": [
+     2.395,
+     1.927
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.923,
+     2.924
+    ]
+   }
+  },
+  "train_minutes": 6.48,
+  "name": "pre-ln-small-emb-s42",
+  "seed": 42,
+  "emb_std": "paper",
+  "norm_first": true,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2466208,
+  "table_share": 0.624,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.6769,
+  "bleu_val_greedy": 44.48,
+  "bleu_test_greedy": 45.93,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.0,
+     0.009
+    ],
+    "entropy": [
+     2.495,
+     2.115
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.923,
+     2.922
+    ]
+   }
+  },
+  "train_minutes": 6.45,
+  "name": "pre-ln-small-emb-s43",
+  "seed": 43,
+  "emb_std": "paper",
+  "norm_first": true,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2466208,
+  "table_share": 0.624,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.6969,
+  "bleu_val_greedy": 43.95,
+  "bleu_test_greedy": 45.68,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.004,
+     0.006
+    ],
+    "entropy": [
+     2.352,
+     2.129
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.921,
+     2.923
+    ]
+   }
+  },
+  "train_minutes": 6.49,
+  "name": "pre-ln-small-emb-s44",
+  "seed": 44,
+  "emb_std": "paper",
+  "norm_first": true,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2465696,
+  "table_share": 0.625,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.6761,
+  "bleu_val_greedy": 44.63,
+  "bleu_test_greedy": 46.55,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.002,
+     0.007
+    ],
+    "entropy": [
+     2.425,
+     2.094
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.875,
+     2.925
+    ]
+   }
+  },
+  "train_minutes": 6.61,
+  "name": "small-emb-s42",
+  "seed": 42,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2465696,
+  "table_share": 0.625,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.6787,
+  "bleu_val_greedy": 44.53,
+  "bleu_test_greedy": 45.51,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.001,
+     0.002
+    ],
+    "entropy": [
+     2.46,
+     2.273
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.881,
+     2.923
+    ]
+   }
+  },
+  "train_minutes": 7.2,
+  "name": "small-emb-s43",
+  "seed": 43,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   4000,
+   4000
+  ],
+  "params": 2465696,
+  "table_share": 0.625,
+  "tokens_per_sentence_val": {
+   "fr": 16.36,
+   "en": 14.46
+  },
+  "best_epoch": 15,
+  "best_val_loss": 1.7029,
+  "bleu_val_greedy": 43.9,
+  "bleu_test_greedy": 46.1,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.002,
+     0.001
+    ],
+    "entropy": [
+     2.364,
+     2.327
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.0,
+     0.0
+    ],
+    "entropy": [
+     2.875,
+     2.924
+    ]
+   }
+  },
+  "train_minutes": 6.52,
+  "name": "small-emb-s44",
+  "seed": 44,
+  "emb_std": "paper",
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   1000,
+   1000
+  ],
+  "params": 1310696,
+  "table_share": 0.294,
+  "tokens_per_sentence_val": {
+   "fr": 20.78,
+   "en": 18.21
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.2208,
+  "bleu_val_greedy": 25.43,
+  "bleu_test_greedy": 25.62,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.921,
+     0.024
+    ],
+    "entropy": [
+     0.06,
+     2.555
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.865,
+     0.0
+    ],
+    "entropy": [
+     0.104,
+     3.129
+    ]
+   }
+  },
+  "train_minutes": 6.67,
+  "name": "v1000-s42",
+  "seed": 42,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   1000,
+   1000
+  ],
+  "params": 1310696,
+  "table_share": 0.294,
+  "tokens_per_sentence_val": {
+   "fr": 20.78,
+   "en": 18.21
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.2331,
+  "bleu_val_greedy": 24.72,
+  "bleu_test_greedy": 26.59,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.92,
+     0.007
+    ],
+    "entropy": [
+     0.059,
+     2.669
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.862,
+     0.0
+    ],
+    "entropy": [
+     0.106,
+     3.13
+    ]
+   }
+  },
+  "train_minutes": 6.51,
+  "name": "v1000-s43",
+  "seed": 43,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   2000,
+   2000
+  ],
+  "params": 1695696,
+  "table_share": 0.454,
+  "tokens_per_sentence_val": {
+   "fr": 17.96,
+   "en": 15.84
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.3588,
+  "bleu_val_greedy": 27.27,
+  "bleu_test_greedy": 28.1,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.923,
+     0.016
+    ],
+    "entropy": [
+     0.056,
+     2.519
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.867,
+     0.0
+    ],
+    "entropy": [
+     0.102,
+     3.005
+    ]
+   }
+  },
+  "train_minutes": 6.57,
+  "name": "v2000-s42",
+  "seed": 42,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   2000,
+   2000
+  ],
+  "params": 1695696,
+  "table_share": 0.454,
+  "tokens_per_sentence_val": {
+   "fr": 17.96,
+   "en": 15.84
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.3601,
+  "bleu_val_greedy": 26.83,
+  "bleu_test_greedy": 27.98,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.93,
+     0.021
+    ],
+    "entropy": [
+     0.053,
+     2.469
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.878,
+     0.0
+    ],
+    "entropy": [
+     0.095,
+     3.002
+    ]
+   }
+  },
+  "train_minutes": 6.49,
+  "name": "v2000-s43",
+  "seed": 43,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   500,
+   500
+  ],
+  "params": 1118196,
+  "table_share": 0.172,
+  "tokens_per_sentence_val": {
+   "fr": 25.33,
+   "en": 22.29
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.0327,
+  "bleu_val_greedy": 21.64,
+  "bleu_test_greedy": 23.4,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.894,
+     0.018
+    ],
+    "entropy": [
+     0.076,
+     2.74
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.842,
+     0.0
+    ],
+    "entropy": [
+     0.121,
+     3.308
+    ]
+   }
+  },
+  "train_minutes": 7.26,
+  "name": "v500-s42",
+  "seed": 42,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   500,
+   500
+  ],
+  "params": 1118196,
+  "table_share": 0.172,
+  "tokens_per_sentence_val": {
+   "fr": 25.33,
+   "en": 22.29
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.0052,
+  "bleu_val_greedy": 22.03,
+  "bleu_test_greedy": 23.0,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.91,
+     0.01
+    ],
+    "entropy": [
+     0.066,
+     2.713
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.85,
+     0.0
+    ],
+    "entropy": [
+     0.115,
+     3.307
+    ]
+   }
+  },
+  "train_minutes": 7.03,
+  "name": "v500-s43",
+  "seed": 43,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   8000,
+   8000
+  ],
+  "params": 4005696,
+  "table_share": 0.769,
+  "tokens_per_sentence_val": {
+   "fr": 15.57,
+   "en": 13.81
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.4722,
+  "bleu_val_greedy": 26.42,
+  "bleu_test_greedy": 28.21,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.93,
+     0.021
+    ],
+    "entropy": [
+     0.051,
+     2.343
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.878,
+     0.0
+    ],
+    "entropy": [
+     0.092,
+     2.869
+    ]
+   }
+  },
+  "train_minutes": 6.97,
+  "name": "v8000-s42",
+  "seed": 42,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ },
+ {
+  "vocab": [
+   8000,
+   8000
+  ],
+  "params": 4005696,
+  "table_share": 0.769,
+  "tokens_per_sentence_val": {
+   "fr": 15.57,
+   "en": 13.81
+  },
+  "best_epoch": 15,
+  "best_val_loss": 2.4905,
+  "bleu_val_greedy": 26.17,
+  "bleu_test_greedy": 28.55,
+  "encoder_attention": {
+   "trained": {
+    "sharp_share": [
+     0.936,
+     0.02
+    ],
+    "entropy": [
+     0.048,
+     2.354
+    ]
+   },
+   "init": {
+    "sharp_share": [
+     0.876,
+     0.0
+    ],
+    "entropy": [
+     0.094,
+     2.867
+    ]
+   }
+  },
+  "train_minutes": 7.02,
+  "name": "v8000-s43",
+  "seed": 43,
+  "emb_std": null,
+  "norm_first": false,
+  "epochs": 15
+ }
+]
