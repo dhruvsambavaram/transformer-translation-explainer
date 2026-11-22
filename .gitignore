@@ -10,3 +10,6 @@ web/node_modules/
 web/dist/
 
 .DS_Store
+
+# AOTInductor packages (platform-specific, rebuild with deploy/export_aot.py)
+deploy/build/
