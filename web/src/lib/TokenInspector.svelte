@@ -1,22 +1,43 @@
 <script lang="ts">
-  // "Click a French token, follow it through the encoder": what changed, who it read, who it now resembles,
-  // with plain-language takeaways calibrated against the whole model (STATS).
+  // "Follow one French word through the encoder", told as four stops:
+  // start (lookup) → layer 1 (one word per head, and why) → layer 2 (blends the sentence) → result (who it resembles now).
+  // Every claim is calibrated against model-wide numbers (STATS, from scripts/encoder_stats.py).
   import Heatmap from './Heatmap.svelte'
   import VectorGrid from './VectorGrid.svelte'
   import { diverging } from './colors'
-  import { STATS, attnRows, journey, takeaways } from './inspect'
+  import { STATS, attnRows, isParking, journey, softmax, takeaways, topK } from './inspect'
   import type { EncodedSource } from './translator'
 
-  interface Props { src: EncodedSource; index: number; onpick: (i: number) => void; onclose: () => void }
-  let { src, index, onpick, onclose }: Props = $props()
+  interface Props { src: EncodedSource; index: number; auto?: boolean; onpick: (i: number) => void; onclose: () => void }
+  let { src, index, auto = false, onpick, onclose }: Props = $props()
 
   const stages = $derived(journey(src, index))
   const tk = $derived(takeaways(src, index))
   const tok = $derived(src.labels[index])
+  const word = $derived(tok.replace(/^_/, ''))
   const L = $derived(src.labels)
   const layers = $derived(src.attn.map((_, l) => attnRows(src, l, index)))
   const pct = (v: number) => (v * 100).toFixed(0) + '%'
-  const COS_SCALE = 0.4 // other-token cosines rarely exceed this (p99 = 0.35), so it keeps differences visible
+  const COS_SCALE = 0.4 // other-token cosines rarely exceed this (p99 = 0.35)
+  const SHRINK = STATS.scoreStd[1] / STATS.scoreStd[0] // layer-2 score spread ÷ layer-1 score spread
+
+  // softmax demo: one layer-1 head's real scores, as-is vs shrunk to layer-2 size
+  let demoHead = $state(0)
+  $effect(() => { demoHead = Math.max(0, tk.l1.picks.findIndex((p) => p.target !== index)) })
+  const demo = $derived.by(() => {
+    const scores = src.scores[0][demoHead][index]
+    const real = softmax(scores), shrunk = softmax(scores.map((s) => s * SHRINK))
+    return { keys: topK(scores, 4), scores, real, shrunk }
+  })
+
+  const l2bars = $derived.by(() => {
+    const mean = layers[layers.length - 1][0]
+    return { top: topK(mean.map((w, j) => (isParking(L, j) ? -1 : w)), 3).map((j) => ({ j, w: mean[j] })), parked: tk.l2.parked }
+  })
+
+  // calibration bar for the result stop
+  const X0 = -0.1, X1 = 0.5
+  const xpos = (v: number) => `${((Math.min(X1, Math.max(X0, v)) - X0) / (X1 - X0)) * 100}%`
 
   function onkey(e: KeyboardEvent) {
     const t = e.target as HTMLElement
@@ -29,9 +50,17 @@
 
 <svelte:window onkeydown={onkey} />
 
+{#snippet bar(label: string, w: number, cls = '')}
+  <div class={`bar-row ${cls}`}><span class="bar-label mono">{label}</span><span class="bar-track"><span class="bar-fill" style={`width:${Math.max(1, w * 100)}%`}></span></span><span class="bar-val">{pct(w)}</span></div>
+{/snippet}
+
 <section class="inspector" id="inspector" aria-label="Token inspector">
   <div class="head-row">
-    <h3>Following <span class="mono big">{tok}</span> through the encoder</h3>
+    <div>
+      <span class="kicker">🔍 Token inspector</span>
+      <h3>Follow <span class="mono big">{tok}</span> through the encoder</h3>
+      {#if auto}<p class="auto">We picked <b>{word}</b> for you. Click any French word on the left (or below) to follow it instead.</p>{/if}
+    </div>
     <div class="picker" role="group" aria-label="Pick a French token">
       {#each L as l, i}<button class:on={i === index} onclick={() => onpick(i)}>{l}</button>{/each}
       <span class="keys">← → step · Esc close</span>
@@ -39,101 +68,164 @@
     </div>
   </div>
 
-  <!-- ───── takeaways ───── -->
-  <ol class="takeaways">
-    <li>
-      <b>{tk.identity.verdict === 'barely changed' ? `Still ${tok}, barely changed.` : tk.identity.verdict === 'itself, plus context' ? `Still recognisably ${tok}, with context mixed in.` : `${tok} has been heavily rewritten by its context.`}</b>
-      Its final vector keeps a cosine of <b>{tk.identity.cos.toFixed(2)}</b> with where it started (1 = unchanged, 0 = unrelated).
-      The start is just a lookup (<span class="mono">{tok}</span>'s embedding row, plus a pattern for its position), so it knows nothing about the other words.
-      Everything that changed came from <i>this</i> sentence. <a href="#ti-vec">①</a>
-    </li>
-    <li>
-      {#if tk.l1.sharp}
-        <b>Layer 1 copies; it doesn't blend.</b> Each of the 4 heads puts ~100% of its attention on a single token:
-        {#each tk.l1.picks as p, k}{k ? ', ' : ''}<span class="mono">{L[p.target]}</span>{/each}.
-        That's typical here ({pct(STATS.l1SharpShare)} of layer-1 rows look like this), and which token each head grabs changes from sentence to sentence,
-        so read layer 1 as <i>routing</i> (gathering a few raw ingredients), not as a judgement about meaning.
-      {:else}
-        <b>Layer 1 is unusually spread out for this token.</b> Normally {pct(STATS.l1SharpShare)} of layer-1 rows put nearly all their attention on one token.
-      {/if}
-      <a href="#ti-attn">②</a>
-    </li>
-    <li>
-      <b>Layer 2 is where it reads the sentence.</b> Attention is spread out, and the words it reads most are
-      {#each tk.l2.top as t, k}{k ? ' and ' : ''}<span class="mono">{L[t.j]}</span> ({pct(t.w)}){/each}.
-      {pct(tk.l2.parked)} goes to <span class="mono">&lt;bos&gt;</span> / <span class="mono">.</span> / <span class="mono">&lt;eos&gt;</span>.
-      These act as a "nothing useful here" slot ({tk.l2.parked > STATS.l2Parked * 1.5 ? 'more than' : tk.l2.parked < STATS.l2Parked / 1.5 ? 'less than' : 'close to'} the {pct(STATS.l2Parked)} average), so don't read meaning into them. <a href="#ti-attn">②</a>
-    </li>
-    {#if tk.nearest}
-      {@const n = tk.nearest}
-      <li>
-        <b>It ends up most similar to <span class="mono">{L[n.j]}</span></b>:
-        {#each n.path as v, k}{k ? ' → ' : ''}{v.toFixed(2)}{/each} across the stages.
-        {#if n.rank === 'unremarkable'}
-          That's an ordinary value for this model (two different tokens typically score {STATS.cosMedian.toFixed(2)}, the top 10% score above {STATS.cosP90}),
-          so <span class="mono">{tok}</span> hasn't become strongly tied to any one word.
-        {:else}
-          That's {n.rank}: two different tokens typically score {STATS.cosMedian.toFixed(2)}, and only 10% score above {STATS.cosP90}.
-          When two words grow similar, they carry shared context. Often they're words that belong together (an adjective and its noun, a verb and its subject).
-          One sentence can't tell you which, so try another sentence with the same words.
-        {/if}
-        <a href="#ti-sim">③</a>
-      </li>
-    {/if}
-  </ol>
+  <div class="stops">
+    <!-- ── stop 1 ── -->
+    <article class="stop">
+      <span class="step">Start</span>
+      <h4>A dictionary lookup</h4>
+      <p><span class="mono">{tok}</span> is row <b>#{src.ids[index]}</b> of a 4,000 × 128 table, plus a wave pattern that marks its position (#{index}).
+        It's the same row in every sentence, so at this point it knows <b>nothing</b> about its neighbours.</p>
+      <VectorGrid rows={[stages[0].vec.map((x) => x / stages[0].rms)]} labels={['128 numbers']} scale={2} />
+    </article>
 
-  <!-- ───── evidence ───── -->
-  <h4 id="ti-vec">① Its 128 numbers at each stage</h4>
-  <div class="vec-row">
-    <div><VectorGrid rows={stages.map((s) => s.vec.map((x) => x / s.rms))} labels={stages.map((s) => s.name)} scale={2} /></div>
-    <table class="beams stats">
-      <thead><tr><th>Stage</th><th class="numc" title="cosine similarity with the previous stage">cos to prev</th><th class="numc" title="cosine similarity with the starting vector">cos to start</th></tr></thead>
-      <tbody>
-        {#each stages as s}
-          <tr><td>{s.name}</td><td class="numc">{s.cosPrev === null ? '·' : s.cosPrev.toFixed(2)}</td><td class="numc">{s.cosStart === null ? '1.00' : s.cosStart.toFixed(2)}</td></tr>
+    <!-- ── stop 2 ── -->
+    <article class="stop">
+      <span class="step">Encoder layer 1</span>
+      <h4>{tk.l1.sharp ? 'Grabs exactly one word per head' : 'Spreads its attention'}</h4>
+      <div class="picks">
+        {#each tk.l1.picks as p}
+          <button class="pick" class:on={p.head === demoHead} onclick={() => (demoHead = p.head)}>head {p.head + 1} → <span class="mono">{L[p.target]}</span> <small>{pct(p.weight)}</small></button>
         {/each}
-      </tbody>
-    </table>
-  </div>
-  <p class="legend-note"><i class="sw neg"></i>negative <i class="sw zero"></i>≈ 0 <i class="sw pos"></i>positive ·
-    Each row is divided by its own RMS. The raw length drops from {stages[0].norm.toFixed(0)} to ≈{stages.at(-1)!.norm.toFixed(0)}, but only because every layer ends in a LayerNorm, so compare patterns, not brightness.</p>
-
-  <h4 id="ti-attn">② Who it reads: its row of self-attention</h4>
-  <div class="two">
-    {#each layers as rows, l}
-      <div>
-        <h5>Encoder layer {l + 1} {l === 0 && tk.l1.sharp ? '· one token per head' : l === layers.length - 1 ? '· spread out' : ''}</h5>
-        <Heatmap matrix={rows} rowLabels={['mean', 'head 1', 'head 2', 'head 3', 'head 4']} colLabels={L} activeCol={index} maxCell={24} />
       </div>
-    {/each}
+      <p><b>Why so all-or-nothing?</b> Its input vectors are ≈{STATS.inputLen[0].toFixed(0)} long, about 11× longer than layer 2's, so the attention scores are huge,
+        and softmax over huge scores just picks the biggest. It did this <b>before any training</b> too ({pct(STATS.sharpShareInit[0])} of rows at random init):
+        a side effect of the input scale, <i>not</i> something it learned.</p>
+      <div class="demo">
+        <div class="demo-head">Head {demoHead + 1}'s real scores for <span class="mono">{tok}</span>:</div>
+        <div class="demo-cols">
+          <div>
+            <div class="demo-title">As they are (spread ≈ {STATS.scoreStd[0].toFixed(0)})</div>
+            {#each demo.keys as j}{@render bar(L[j], demo.real[j])}{/each}
+          </div>
+          <div>
+            <div class="demo-title">Shrunk to layer-2 size (÷{(1 / SHRINK).toFixed(0)})</div>
+            {#each demo.keys as j}{@render bar(L[j], demo.shrunk[j], 'soft')}{/each}
+          </div>
+        </div>
+        <div class="demo-note">Same ranking, very different softmax: big scores → one winner, small scores → a blend.</div>
+      </div>
+    </article>
+
+    <!-- ── stop 3 ── -->
+    <article class="stop">
+      <span class="step">Encoder layer 2</span>
+      <h4>Blends the whole sentence</h4>
+      <p>Same code as layer 1, but its input has been through a LayerNorm (length ≈{STATS.inputLen[1].toFixed(0)}), so the scores are small and attention spreads out.
+        <b>This is where <span class="mono">{tok}</span> picks up context.</b> Average of its 4 heads:</p>
+      {#each l2bars.top as t}{@render bar(L[t.j], t.w, 'soft')}{/each}
+      {@render bar('<bos> . <eos>', l2bars.parked, 'parked')}
+      <p class="small">The last bar is a "nothing useful here" slot (about {pct(STATS.l2Parked)} on average), so don't read meaning into it.</p>
+    </article>
+
+    <!-- ── stop 4 ── -->
+    <article class="stop result">
+      <span class="step">Result</span>
+      {#if tk.nearest}
+        {@const n = tk.nearest}
+        <h4>Now closest to <span class="mono">{L[n.j]}</span></h4>
+        <p class="path">cosine {#each n.path as v, k}{k ? ' → ' : ''}<b>{v.toFixed(2)}</b>{/each}</p>
+        <div class="scale" aria-label="Where this similarity falls for this model">
+          <div class="track">
+            <span class="band b90" style={`left:${xpos(STATS.cosP90)}; right:0`}></span>
+            <span class="tick" style={`left:${xpos(STATS.cosMedian)}`}><i>typical<br />{STATS.cosMedian.toFixed(2)}</i></span>
+            <span class="tick" style={`left:${xpos(STATS.cosP90)}`}><i>top 10%<br />{STATS.cosP90}</i></span>
+            <span class="tick" style={`left:${xpos(STATS.cosP99)}`}><i>top 1%<br />{STATS.cosP99}</i></span>
+            <span class="marker" style={`left:${xpos(n.path.at(-1)!)}`}></span>
+          </div>
+        </div>
+        <p>{#if n.rank === 'unremarkable'}An ordinary value for this model, so <span class="mono">{tok}</span> hasn't tied itself to any one word.
+          {:else}<b>{n.rank === 'very high (top 1%)' ? 'Top 1%' : 'Top 10%'}</b> for this model. Words that grow similar now carry shared context,
+            often words that belong together (adjective + noun, verb + subject). One sentence can't say which, so try another sentence with both words.{/if}</p>
+      {/if}
+      <p class="small">And it's still itself: cosine <b>{tk.identity.cos.toFixed(2)}</b> with where it started (1 = unchanged).</p>
+    </article>
   </div>
 
-  <h4 id="ti-sim">③ Who it resembles: cosine with every other token, at each stage</h4>
-  <Heatmap matrix={stages.map((s) => s.cosAll)} rowLabels={stages.map((s) => s.name)} colLabels={L}
-           activeCol={index} isMasked={(_, c) => c === index}
-           color={(v) => diverging(v / COS_SCALE)} format={(v) => v.toFixed(2)} valueName="cosine" maxCell={24} />
-  <p class="legend-note">Colour runs from −{COS_SCALE} to +{COS_SCALE}. The token itself is greyed out (it's always 1).
-    Reference: different tokens score {STATS.cosMedian.toFixed(2)} typically, {STATS.cosP90} at the 90th percentile and {STATS.cosP99} at the 99th
-    ({STATS.sentences} example sentences, <span class="mono">scripts/encoder_stats.py</span>).</p>
+  <!-- ── raw evidence ── -->
+  <details class="raw">
+    <summary>Show the raw numbers</summary>
+    <h5>Its 128 numbers at each stage (each row ÷ its own RMS)</h5>
+    <div class="vec-row">
+      <div><VectorGrid rows={stages.map((s) => s.vec.map((x) => x / s.rms))} labels={stages.map((s) => s.name)} scale={2} /></div>
+      <table class="beams stats">
+        <thead><tr><th>Stage</th><th class="numc">length</th><th class="numc">cos to prev</th><th class="numc">cos to start</th></tr></thead>
+        <tbody>
+          {#each stages as s}
+            <tr><td>{s.name}</td><td class="numc">{s.norm.toFixed(1)}</td><td class="numc">{s.cosPrev === null ? '·' : s.cosPrev.toFixed(2)}</td><td class="numc">{s.cosStart === null ? '1.00' : s.cosStart.toFixed(2)}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+    <h5>Its row of self-attention, per layer</h5>
+    <div class="two">
+      {#each layers as rows, l}
+        <div><h6>Encoder layer {l + 1}</h6><Heatmap matrix={rows} rowLabels={['mean', 'head 1', 'head 2', 'head 3', 'head 4']} colLabels={L} activeCol={index} maxCell={24} /></div>
+      {/each}
+    </div>
+    <h5>Cosine with every other token, at each stage (colour ±{COS_SCALE}; itself greyed out)</h5>
+    <Heatmap matrix={stages.map((s) => s.cosAll)} rowLabels={stages.map((s) => s.name)} colLabels={L}
+             activeCol={index} isMasked={(_, c) => c === index}
+             color={(v) => diverging(v / COS_SCALE)} format={(v) => v.toFixed(2)} valueName="cosine" maxCell={24} />
+    <p class="small">Reference numbers come from {STATS.sentences} example sentences: <span class="mono">python scripts/encoder_stats.py</span>.</p>
+  </details>
 </section>
 
 <style>
   .inspector { border: 1px solid var(--violet); box-shadow: 0 0 0 3px rgb(98 80 214 / 0.12); border-radius: 16px; padding: 14px 18px; margin: 14px 0; background: white; scroll-margin-top: 60px; }
-  .head-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-  h3 { margin: 0; font-size: 16px; }
-  h4 { font-size: 13px; color: var(--text-primary); margin: 18px 0 6px; font-weight: 700; scroll-margin-top: 60px; }
-  h5 { font-size: 12px; color: var(--text-secondary); margin: 4px 0; font-weight: 600; }
+  .head-row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--violet); }
+  h3 { margin: 2px 0 0; font-size: 18px; }
+  .auto { margin: 4px 0 0; font-size: 13px; color: var(--text-secondary); }
   .mono { font-family: var(--mono); }
-  .big { color: var(--violet); font-size: 18px; }
+  .big { color: var(--violet); font-size: 20px; }
   .picker { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
   .picker button { font: 12px var(--mono); border: 1px solid var(--border); background: var(--surface-2); border-radius: 7px; padding: 2px 8px; }
   .picker button.on { background: var(--violet); color: white; border-color: var(--violet); }
   .picker .close { font-family: var(--sans); margin-left: 4px; }
   .keys { font-size: 11px; color: var(--text-secondary); margin-left: 6px; }
-  .takeaways { margin: 12px 0 4px; padding: 10px 14px 10px 34px; background: #f6f4fe; border-radius: 12px; display: grid; gap: 8px; max-width: 1050px; }
-  .takeaways li { font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
-  .takeaways b { color: var(--text-primary); }
-  .takeaways a { color: var(--violet); text-decoration: none; font-size: 12px; }
+
+  .stops { display: grid; grid-template-columns: repeat(4, minmax(250px, 1fr)); gap: 0; margin-top: 14px; overflow-x: auto; }
+  .stop { position: relative; padding: 12px 16px 14px; border-left: 1px solid var(--border); font-size: 13px; color: var(--text-secondary); }
+  .stop:first-child { border-left: none; padding-left: 0; }
+  .stop:not(:last-child)::after { content: '→'; position: absolute; right: -9px; top: 8px; color: var(--violet); font-weight: 700; background: white; }
+  .stop p { margin: 6px 0; line-height: 1.5; }
+  .stop b { color: var(--text-primary); }
+  .step { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--violet); }
+  h4 { margin: 2px 0 6px; font-size: 15px; color: var(--text-primary); line-height: 1.3; }
+  .small { font-size: 12px; }
+
+  .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 6px 0; }
+  .pick { font-size: 12px; text-align: left; border: 1px solid var(--border); background: var(--surface-2); border-radius: 7px; padding: 3px 7px; }
+  .pick.on { border-color: var(--violet); background: #f1eefd; }
+  .pick small { color: var(--text-secondary); }
+
+  .demo { border: 1px dashed var(--muted-mark); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+  .demo-head { font-size: 12px; color: var(--text-primary); font-weight: 600; margin-bottom: 4px; }
+  .demo-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .demo-title { font-size: 11px; font-weight: 600; margin-bottom: 3px; }
+  .demo-note { font-size: 11.5px; margin-top: 6px; }
+
+  .bar-row { display: grid; grid-template-columns: 64px 1fr 34px; gap: 5px; align-items: center; font-size: 11.5px; margin: 2px 0; }
+  .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+  .bar-track { height: 9px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
+  .bar-fill { display: block; height: 100%; background: #0d366b; border-radius: 5px; }
+  .soft .bar-fill { background: #3987e5; }
+  .parked .bar-fill { background: var(--muted-mark); }
+  .parked .bar-label { color: var(--text-secondary); }
+  .bar-val { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .path { font-size: 14px; }
+  .scale { margin: 26px 4px 28px; }
+  .track { position: relative; height: 8px; border-radius: 4px; background: var(--surface-2); }
+  .band { position: absolute; top: 0; bottom: 0; background: #d6f1e6; border-radius: 0 4px 4px 0; }
+  .tick { position: absolute; top: -4px; width: 1px; height: 16px; background: var(--muted-mark); }
+  .tick i { position: absolute; top: 18px; left: -24px; width: 48px; text-align: center; font-style: normal; font-size: 10px; line-height: 1.2; }
+  .marker { position: absolute; top: -7px; width: 14px; height: 22px; margin-left: -7px; border-radius: 4px; background: var(--violet); box-shadow: 0 0 0 3px rgb(98 80 214 / 0.2); }
+
+  .raw { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .raw summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--violet); }
+  h5 { font-size: 12.5px; color: var(--text-primary); margin: 14px 0 6px; }
+  h6 { font-size: 12px; color: var(--text-secondary); margin: 4px 0; font-weight: 600; }
   .vec-row { display: grid; grid-template-columns: minmax(320px, 1fr) auto; gap: 18px; align-items: center; }
   .stats { width: auto; }
 </style>

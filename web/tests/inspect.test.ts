@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import * as ort from 'onnxruntime-web/wasm'
 import { Translator } from '../src/lib/translator'
-import { attnRows, cosine, journey, takeaways } from '../src/lib/inspect'
+import { attnRows, cosine, firstContentWord, journey, softmax, takeaways } from '../src/lib/inspect'
 
 ort.env.wasm.numThreads = 1
 const dir = fileURLToPath(new URL('../public/model/', import.meta.url))
@@ -30,4 +30,6 @@ assert.ok(tk.l1.sharp)
 assert.equal(src.labels[tk.nearest!.j], '_chien')
 assert.equal(tk.nearest!.rank, 'notable (top 10%)')
 close(tk.identity.cos, 0.59)
+assert.equal(src.labels[firstContentWord(src.labels)], '_chien') // auto-opened after Try
+assert.ok(Math.abs(softmax([1, 2, 3]).reduce((a, b) => a + b, 0) - 1) < 1e-9)
 console.log('token inspector matches PyTorch')

@@ -150,3 +150,11 @@ footer { padding: 6px 24px 30px; font-size: 12px; color: var(--text-secondary); 
 button.tok { border: none; background: none; text-align: left; cursor: pointer; }
 button.tok:hover { background: var(--glow); }
 .tok.pinned { background: var(--violet) !important; color: white; }
+.col.tokens { position: relative; }
+.coach { position: absolute; bottom: calc(100% + 8px); left: -2px; white-space: nowrap; font-size: 12px; font-weight: 600; color: white; background: var(--violet);
+  padding: 4px 10px; border-radius: 8px; box-shadow: 0 4px 12px rgb(98 80 214 / 0.3); z-index: 3; }
+.coach::after { content: ''; position: absolute; top: 100%; left: 18px; border: 6px solid transparent; border-top-color: var(--violet); }
+.coach.pulse { animation: coach-bob 1.6s ease-in-out 3; }
+@keyframes coach-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.bp-chip { font-size: 11px; color: var(--series-1); background: #eef5ff; border: 1px solid #cfe1f8; border-radius: 999px; padding: 1px 9px; }
+.bp-link { font-size: 12px; border: none; background: none; color: var(--series-1); text-decoration: underline; padding: 0; }

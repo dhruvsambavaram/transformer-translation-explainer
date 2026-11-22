@@ -58,13 +58,31 @@ export function topK(v: number[], k: number, skip = -1): number[] {
 
 /** Model-wide reference numbers over the 40 example sentences, from scripts/encoder_stats.py. */
 export const STATS = {
-  l1SharpShare: 0.94, // layer-1 head rows with one weight > 0.9
-  l2MedianMax: 0.21, // layer-2: median of the largest weight in a head row
+  sentences: 40,
+  // what goes INTO each encoder layer: layer 1 gets embedding×√128 + position, layer 2 gets a LayerNorm output
+  inputLen: [125.6, 11.4],
+  scoreStd: [71.1, 1.1], // spread of the raw attention scores Q·Kᵀ/√32
+  sharpShare: [0.94, 0.01], // head rows with one weight > 0.9 (trained)
+  sharpShareInit: [0.87, 0.0], // same, at random initialisation (before any training)
   l2Parked: 0.15, // layer-2: mean share of attention on <bos> / final punctuation / <eos>
   cosMedian: 0.03, // cosine between different tokens after the encoder
   cosP90: 0.19,
   cosP99: 0.35,
-  sentences: 40,
+}
+
+export const softmax = (v: number[]) => {
+  const m = Math.max(...v)
+  const e = v.map((x) => Math.exp(x - m))
+  const z = e.reduce((a, b) => a + b, 0)
+  return e.map((x) => x / z)
+}
+
+const STOP = new Set(['un', 'une', 'le', 'la', 'les', 'l', 'des', 'du', 'de', 'd', 'dans', 'sur', 'avec', 'et', 'est', 'sont',
+  'en', 'au', 'aux', 'à', 'a', 'son', 'sa', 'ses', 'leur', 'leurs', 'qui', 'que', 'se', 'il', 'elle', 'ils', 'elles', 'pour', 'par'])
+/** The first content word: what the inspector opens on after Try (e.g. _chien in "Un chien noir…"). */
+export function firstContentWord(labels: string[]): number {
+  const i = labels.findIndex((l, j) => !isParking(labels, j) && l.startsWith('_') && l.length > 2 && !STOP.has(l.slice(1).toLowerCase()))
+  return i >= 0 ? i : Math.min(1, labels.length - 1)
 }
 
 /** <bos>, <eos> and final punctuation: places attention goes when nothing else is useful. */

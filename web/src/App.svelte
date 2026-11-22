@@ -14,6 +14,8 @@
   import VectorGrid from './lib/VectorGrid.svelte'
   import LossChart from './lib/LossChart.svelte'
   import TokenInspector from './lib/TokenInspector.svelte'
+  import Blueprint from './lib/Blueprint.svelte'
+  import { firstContentWord } from './lib/inspect'
 
   ort.env.wasm.numThreads = 1
   const BASE = import.meta.env.BASE_URL
@@ -66,6 +68,8 @@
   let sel = $state<Sel | null>(null)
   let hoverEnc = $state<number | null>(null)
   let hoverDec = $state<number | null>(null)
+  let autoPin = $state(false) // inspector was opened for the reader after Try, not by a click
+  let showBlueprint = $state(false)
 
   const ENC_CAPTIONS = [
     'Tokenize: the French sentence is split into subword pieces from a 4,000-piece vocabulary.',
@@ -135,7 +139,10 @@
       if (animate) await sleep(520)
     }
     encStage = 99
-    caption = `Encoded ${src.ids.length} French tokens in ${src.ms.toFixed(0)} ms. Click any French word on the left to follow it through the encoder, or press Generate to write the first English word.`
+    const first = firstContentWord(src.labels)
+    sel = { lane: 'enc', kind: 'inspect', layer: 0, tok: first }
+    autoPin = true
+    caption = `Encoded ${src.ids.length} French tokens in ${src.ms.toFixed(0)} ms. The 🔍 token inspector below is following "${src.labels[first].replace(/^_/, '')}". Click any French word to follow it, or press Generate to write English.`
     phase = 'ready'
   }
 
@@ -249,6 +256,7 @@
   }
   function inspect(i: number) {
     const first = pinned === null
+    autoPin = false
     sel = { lane: 'enc', kind: 'inspect', layer: 0, tok: i }
     if (first) setTimeout(() => document.getElementById('inspector')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
   }
@@ -304,11 +312,18 @@
   <div class="canvas">
     <!-- ───────────── ENCODER LANE ───────────── -->
     <section class="lane" aria-label="Encoder">
-      <div class="lane-label"><b>Encoder</b><span>reads the French sentence: runs once</span></div>
+      <div class="lane-label"><b>Encoder</b><span>reads the French sentence: runs once</span>
+        <span class="bp-chip">2 identical layers · 4 heads each · 32 numbers per head</span>
+        {#if src}<button class="bp-link" onclick={() => (showBlueprint = !showBlueprint)}>{showBlueprint ? 'Hide blueprint' : 'ⓘ How it\'s built'}</button>{/if}
+      </div>
+      {#if !src || showBlueprint}
+        <Blueprint params={metrics?.training.trainable_parameters ?? null} onclose={src ? () => (showBlueprint = false) : undefined} />
+      {/if}
       {#if src}
         {@const n = src.ids.length}
         <div class="lane-row">
           <div class={`col tokens ${stateOf(0, encStage)}`} class:selected={isSel('enc', 'tokens') || pinned !== null}>
+            {#if encStage >= 99 && (autoPin || pinned === null)}<span class="coach" class:pulse={autoPin}>👆 Click a word to follow it</span>{/if}
             <button class="col-head" onclick={() => open('enc', 'tokens')} title="How the sentence was tokenized">
               <span class="col-title">Tokens</span><span class="col-sub">click one ↓</span>
             </button>
@@ -342,7 +357,7 @@
           </button>
         </div>
       {:else}
-        <div class="placeholder">Press <b>Try ▶</b> to run the encoder on your French sentence.</div>
+        <div class="placeholder">That's the machine. Press <b>Try ▶</b> to run it on your French sentence.</div>
       {/if}
     </section>
 
@@ -401,7 +416,7 @@
   </div>
 
   {#if src && pinned !== null}
-    <TokenInspector {src} index={pinned} onpick={inspect} onclose={() => (sel = null)} />
+    <TokenInspector {src} index={pinned} auto={autoPin} onpick={inspect} onclose={() => { sel = null; autoPin = false }} />
   {/if}
 
   <!-- ───────────── GENERATE CONTROLS ───────────── -->
